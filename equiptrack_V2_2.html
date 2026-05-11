@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>EquipTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#0e0f11;--bg2:#16181c;--bg3:#1e2025;--bg4:#262830;
+  --border:#2e3138;--border2:#3a3e48;
+  --text:#f0f1f3;--text2:#9099a8;--text3:#5a6272;
+  --accent:#4f8ef7;--accent2:#3a6fd8;
+  --green:#34c97a;--amber:#f5a623;--red:#f25757;--purple:#a78bfa;
+  --green-bg:rgba(52,201,122,.12);--amber-bg:rgba(245,166,35,.12);
+  --red-bg:rgba(242,87,87,.12);--accent-bg:rgba(79,142,247,.12);--purple-bg:rgba(167,139,250,.12);
+  --r:10px;--rl:14px;--mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;}
+
+#setup{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.5rem;}
+.setup-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:2.5rem 2rem;max-width:520px;width:100%;}
+.setup-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:1.75rem;}
+.logo-icon{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:22px;height:22px;fill:#fff;}
+.setup-logo h1{font-size:22px;font-weight:600;}
+.setup-card h2{font-size:15px;font-weight:500;margin-bottom:.4rem;}
+.setup-card p{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:1.25rem;}
+.steps{margin-bottom:1.5rem;}
+.step{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start;}
+.step-n{min-width:22px;height:22px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.step-t{font-size:12px;color:var(--text2);line-height:1.65;}
+.step-t code{background:var(--bg4);padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:11px;color:var(--text);}
+.step-t strong{color:var(--text);}
+.warn-box{background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.3);border-radius:var(--r);padding:.9rem 1rem;font-size:12px;color:var(--amber);line-height:1.65;margin-bottom:1.25rem;}
+.setup-inp{width:100%;padding:10px 14px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--sans);font-size:13px;margin-bottom:10px;}
+.setup-inp:focus{outline:2px solid var(--accent);border-color:transparent;}
+.setup-inp::placeholder{color:var(--text3);}
+.btn-big{width:100%;padding:11px;border-radius:var(--r);border:none;background:var(--accent);color:#fff;font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;}
+.btn-big:hover{background:var(--accent2);}
+.divider{border:none;border-top:1px solid var(--border);margin:1.25rem 0;}
+
+#app{display:none;flex-direction:column;height:100vh;overflow:hidden;}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 1.25rem;height:54px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.topbar-logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;}
+.t-icon{width:28px;height:28px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;}
+.t-icon svg{width:15px;height:15px;fill:#fff;}
+.flex1{flex:1;}
+.conn-dot{width:7px;height:7px;border-radius:50%;}
+.conn-lbl{font-size:11px;color:var(--text3);white-space:nowrap;}
+.sync-wrap{display:flex;align-items:center;gap:6px;}
+.sync-btn{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:11px;cursor:pointer;font-family:var(--sans);white-space:nowrap;transition:background .15s;}
+.sync-btn:hover{background:var(--bg4);color:var(--text);}
+.sync-btn.syncing{color:var(--accent);border-color:var(--accent);}
+.sync-btn svg{width:12px;height:12px;fill:currentColor;}
+.sync-countdown{font-size:10px;color:var(--text3);white-space:nowrap;}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;transition:background .3s;}
+.sync-dot.pulse{animation:syncPulse 1s ease-in-out;}
+@keyframes syncPulse{0%{background:var(--green);}50%{background:var(--accent);transform:scale(1.4);}100%{background:var(--green);}}
+.ibtn{width:34px;height:34px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text2);}
+.ibtn:hover{background:var(--bg4);}
+.ibtn svg{width:16px;height:16px;fill:currentColor;}
+
+.main{display:flex;flex:1;overflow:hidden;}
+.sidebar{width:200px;background:var(--bg2);border-right:1px solid var(--border);padding:1rem .75rem;display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+.nav{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);cursor:pointer;color:var(--text2);font-size:13px;border:none;background:transparent;text-align:left;width:100%;font-family:var(--sans);}
+.nav:hover{background:var(--bg3);color:var(--text);}
+.nav.on{background:var(--bg3);color:var(--accent);font-weight:500;}
+.nav svg{width:16px;height:16px;fill:currentColor;flex-shrink:0;}
+.nav-sec{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:10px 12px 4px;}
+.nbadge{margin-left:auto;background:var(--purple-bg);color:var(--purple);font-size:10px;padding:1px 7px;border-radius:99px;font-weight:600;}
+
+.content{flex:1;overflow-y:auto;padding:1.25rem;}
+.panel{display:none;}
+.panel.on{display:block;}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem;}
+.scard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px 16px;}
+.slbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.sval{font-size:24px;font-weight:600;}
+.sval.g{color:var(--green);}.sval.a{color:var(--amber);}.sval.r{color:var(--red);}
+
+.toolbar{display:flex;gap:8px;margin-bottom:1rem;align-items:center;flex-wrap:wrap;}
+.swrap{flex:1;min-width:160px;position:relative;}
+.swrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;fill:var(--text3);}
+.sinp{width:100%;padding:8px 10px 8px 32px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-family:var(--sans);font-size:13px;}
+.sinp:focus{outline:2px solid var(--accent);border-color:transparent;}
+.sinp::placeholder{color:var(--text3);}
+select.fsel{padding:8px 10px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-family:var(--sans);font-size:13px;cursor:pointer;}
+.bp{padding:8px 14px;border-radius:var(--r);border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;font-family:var(--sans);}
+.bp:hover{background:var(--accent2);}
+.bp:disabled{opacity:.5;cursor:not-allowed;}
+.bs{padding:8px 14px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;cursor:pointer;white-space:nowrap;font-family:var(--sans);}
+.bs:hover{background:var(--bg4);color:var(--text);}
+
+.twrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+thead{background:var(--bg3);}
+th{padding:10px 14px;text-align:left;font-weight:500;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.05em;}
+td{padding:11px 14px;color:var(--text);border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--bg3);}
+.erow td{text-align:center;color:var(--text3);padding:3rem;font-size:13px;}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:500;}
+.b-available{background:var(--green-bg);color:var(--green);}
+.b-deployed{background:var(--amber-bg);color:var(--amber);}
+.b-maintenance{background:var(--red-bg);color:var(--red);}
+.b-retired{background:var(--bg4);color:var(--text3);}
+.b-import{background:var(--purple-bg);color:var(--purple);}
+
+.alink{background:none;border:none;font-size:12px;cursor:pointer;font-family:var(--sans);padding:0;margin-right:10px;color:var(--accent);}
+.alink:hover{opacity:.75;}
+.alink.d{color:var(--red);}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem;}
+.overlay.on{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:1.5rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;animation:mIn .2s ease;}
+@keyframes mIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.mhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;}
+.mtitle{font-size:16px;font-weight:600;}
+.mclose{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text3);line-height:1;padding:0;}
+.mclose:hover{color:var(--text);}
+.flbl{font-size:11px;color:var(--text3);margin-bottom:5px;display:block;text-transform:uppercase;letter-spacing:.04em;}
+.req{color:var(--red);}
+.finp,.fsel,.ftxt{width:100%;padding:9px 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-family:var(--sans);font-size:13px;}
+.finp:focus,.fsel:focus,.ftxt:focus{outline:2px solid var(--accent);border-color:transparent;}
+.finp::placeholder,.ftxt::placeholder{color:var(--text3);}
+.ftxt{resize:vertical;min-height:68px;}
+.frow{margin-bottom:12px;}
+.frow2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.mftr{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);}
+
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:12px;}
+.qcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:16px;text-align:center;cursor:pointer;transition:border-color .15s;}
+.qcard:hover{border-color:var(--accent);}
+.qcard-name{font-size:13px;font-weight:500;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.qcard-nt{font-size:11px;font-family:var(--mono);color:var(--accent);margin-bottom:2px;}
+.qcard-sub{font-size:10px;font-family:var(--mono);color:var(--text3);margin-bottom:10px;}
+.qcard-hint{font-size:11px;color:var(--text3);}
+.qmbody{display:flex;flex-direction:column;align-items:center;gap:14px;padding:.5rem 0;}
+.qlbl{text-align:center;}
+.qlbl .qn{font-size:15px;font-weight:600;}
+.qlbl .qt{font-size:12px;font-family:var(--mono);color:var(--accent);}
+.qlbl .qs{font-size:11px;font-family:var(--mono);color:var(--text3);}
+
+.scard2{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1rem;}
+#reader{max-width:380px;margin:0 auto;border-radius:var(--r);overflow:hidden;}
+.sresult{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;animation:mIn .2s ease;}
+.srtag{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.srname{font-size:18px;font-weight:600;margin-bottom:4px;}
+.srmeta{font-size:12px;color:var(--text2);margin-bottom:2px;}
+.sactions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.sab{padding:7px 14px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);font-size:12px;cursor:pointer;font-family:var(--sans);color:var(--text2);}
+.sab:hover{background:var(--bg4);color:var(--text);}
+.sab.p{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+/* ── IMPORT ── */
+.isec{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1rem;}
+.isec-t{font-size:13px;font-weight:500;margin-bottom:.35rem;}
+.isec-s{font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:1rem;}
+
+/* Tab discovery */
+.tab-picker{margin-top:10px;display:none;}
+.tab-picker.on{display:block;}
+.tab-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .15s;}
+.tab-card:hover{border-color:var(--accent);}
+.tab-card.selected{border-color:var(--accent);background:var(--accent-bg);}
+.tab-card-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:4px;}
+.tab-card-meta{font-size:11px;color:var(--text3);margin-bottom:6px;}
+.tab-card-preview{font-size:11px;font-family:var(--mono);color:var(--text2);background:var(--bg4);border-radius:6px;padding:6px 8px;overflow-x:auto;white-space:pre;}
+
+/* Column map */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+.crow{display:flex;flex-direction:column;gap:5px;}
+.clbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;}
+.cinp{padding:7px 10px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text);font-family:var(--mono);font-size:12px;}
+.cinp:focus{outline:2px solid var(--accent);border-color:transparent;}
+.cinp::placeholder{color:var(--text3);}
+
+/* Preview */
+.psumm{display:flex;gap:10px;margin-bottom:1rem;flex-wrap:wrap;}
+.ppill{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:500;}
+.ppill.g{background:var(--green-bg);color:var(--green);}
+.ppill.gr{background:var(--bg4);color:var(--text2);}
+.ppill.a{background:var(--amber-bg);color:var(--amber);}
+.ptabs{display:flex;gap:4px;margin-bottom:10px;}
+.ptab{padding:6px 14px;border-radius:var(--r);border:1px solid var(--border);background:transparent;font-size:12px;cursor:pointer;font-family:var(--sans);color:var(--text2);}
+.ptab.on{background:var(--bg3);color:var(--text);border-color:var(--border2);}
+.ptwrap{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;max-height:280px;overflow-y:auto;}
+.pt{width:100%;border-collapse:collapse;font-size:12px;}
+.pt th{padding:8px 12px;text-align:left;font-size:10px;font-weight:500;color:var(--text3);border-bottom:1px solid var(--border);background:var(--bg4);text-transform:uppercase;white-space:nowrap;}
+.pt td{padding:8px 12px;color:var(--text);border-bottom:1px solid var(--border);}
+.pt tr:last-child td{border-bottom:none;}
+.skr{font-size:10px;color:var(--text3);font-style:italic;}
+
+/* Tab used notice */
+.tab-used{font-size:12px;color:var(--green);background:var(--green-bg);border-radius:var(--r);padding:6px 12px;margin-bottom:10px;display:none;}
+.tab-used.on{display:block;}
+
+.ll-added{background:var(--green-bg);color:var(--green);}
+.ll-edited{background:var(--accent-bg);color:var(--accent);}
+.ll-deleted{background:var(--red-bg);color:var(--red);}
+.ll-imported{background:var(--purple-bg);color:var(--purple);}
+.ll-scanned,.ll-status-update{background:var(--amber-bg);color:var(--amber);}
+
+.twrap2{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:10px 16px;font-size:13px;color:var(--text);animation:tIn .25s ease;max-width:320px;line-height:1.5;}
+.toast.ok{border-color:var(--green);color:var(--green);}
+.toast.er{border-color:var(--red);color:var(--red);}
+.toast.nf{border-color:var(--purple);color:var(--purple);}
+@keyframes tIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+#pbar{height:2px;background:var(--accent);position:fixed;top:0;left:0;width:0%;z-index:999;transition:width .25s;}
+
+.bnav{display:none;background:var(--bg2);border-top:1px solid var(--border);padding:.5rem;flex-shrink:0;}
+.bnavin{display:flex;justify-content:space-around;}
+.bni{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 8px;border-radius:var(--r);cursor:pointer;background:none;border:none;font-family:var(--sans);color:var(--text3);font-size:10px;}
+.bni:hover,.bni.on{color:var(--accent);}
+.bni svg{width:18px;height:18px;fill:currentColor;}
+
+@media(max-width:700px){
+  .sidebar{display:none;}.bnav{display:block;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .frow2,.cgrid{grid-template-columns:1fr;}
+  .content{padding:1rem;}
+  th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6){display:none;}
+}
+@media(max-width:400px){
+  th:nth-child(3),td:nth-child(3){display:none;}
+  .toolbar{flex-direction:column;align-items:stretch;}
+}
+</style>
+</head>
+<body>
+
+<div id="pbar"></div>
+<div class="twrap2" id="toasts"></div>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="setup-card">
+    <div class="setup-logo">
+      <div class="logo-icon"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="3" height="3" rx=".5"/><rect x="13" y="9" width="3" height="3" rx=".5"/><rect x="9" y="13" width="3" height="3" rx=".5"/><rect x="13" y="13" width="3" height="3" rx=".5"/></svg></div>
+      <h1>EquipTrack</h1>
+    </div>
+    <h2>Connect to Google Sheets</h2>
+    <p>Your data lives in your own Google account. Set this up once and access EquipTrack from any device.</p>
+    <div class="warn-box">
+      <strong>⚠ Always use "New Deployment" when updating the script.</strong><br>
+      Never edit an existing deployment — it runs cached code. Always Deploy → New Deployment → copy the new URL.
+    </div>
+    <div class="steps">
+      <div class="step"><div class="step-n">1</div><div class="step-t">Go to <strong>sheets.google.com</strong> → create a new blank spreadsheet named <code>EquipTrack</code>.</div></div>
+      <div class="step"><div class="step-n">2</div><div class="step-t"><strong>Extensions → Apps Script</strong> → delete all code → paste <code>google-apps-script.js</code> → Save.</div></div>
+      <div class="step"><div class="step-n">3</div><div class="step-t"><strong>Deploy → New deployment</strong> → Type: Web App → Execute as: Me → Who has access: Anyone → Deploy → Authorize.</div></div>
+      <div class="step"><div class="step-n">4</div><div class="step-t">Copy the <strong>Web App URL</strong> and paste it below.</div></div>
+    </div>
+    <input class="setup-inp" id="surl" type="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="btn-big" onclick="connect()">Connect &amp; Launch EquipTrack</button>
+    <hr class="divider">
+    <p style="font-size:12px;color:var(--text3);">Your data stays entirely in your Google account.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="t-icon"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="3" height="3" rx=".5"/><rect x="13" y="9" width="3" height="3" rx=".5"/><rect x="9" y="13" width="3" height="3" rx=".5"/><rect x="13" y="13" width="3" height="3" rx=".5"/></svg></div>
+      EquipTrack
+    </div>
+    <div class="flex1"></div>
+    <div class="sync-wrap">
+      <div class="sync-dot" id="cdot"></div>
+      <div class="conn-lbl" id="clbl">Connecting…</div>
+      <button class="sync-btn" id="syncbtn" onclick="manualSync()" title="Sync now">
+        <svg viewBox="0 0 16 16"><path d="M13.6 2.4A7 7 0 1 0 15 8h-1.5a5.5 5.5 0 1 1-1.1-3.3L10.5 6H15V1.5l-1.4.9z"/></svg>
+        Sync
+      </button>
+      <div class="sync-countdown" id="syncclock"></div>
+    </div>
+    <button class="ibtn" title="Disconnect" onclick="disconnect()">
+      <svg viewBox="0 0 16 16"><path d="M10 3h3v10h-3v1.5h4.5V1.5H10V3zM2 8l4-4v2.5h6v3H6V12L2 8z"/></svg>
+    </button>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <div class="nav-sec">Manage</div>
+      <button class="nav on" onclick="go('inventory',this)">
+        <svg viewBox="0 0 16 16"><path d="M2 2h12v3H2V2zm0 4.5h12v3H2v-3zm0 4.5h12v3H2v-3z"/></svg>Inventory
+      </button>
+      <button class="nav" onclick="go('qr',this)">
+        <svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="3" height="3" rx=".5"/><rect x="13" y="9" width="3" height="3" rx=".5"/><rect x="9" y="13" width="3" height="3" rx=".5"/><rect x="13" y="13" width="3" height="3" rx=".5"/></svg>QR Codes
+      </button>
+      <button class="nav" onclick="go('scan',this)">
+        <svg viewBox="0 0 16 16"><path d="M1 5V2h3V1H0v4h1zm14 0V1h-4v1h3v3h1zM1 11v3h3v1H0v-4h1zm14 0v4h-4v-1h3v-3h1zM3 4h10v1H3V4zm0 7h10v1H3v-1zM3 7.5h10v1H3v-1z"/></svg>Scan QR
+      </button>
+      <div class="nav-sec">Data</div>
+      <button class="nav" onclick="go('import',this)">
+        <svg viewBox="0 0 16 16"><path d="M8 1v9m0 0l-3-3m3 3l3-3M2 12v2h12v-2H2z"/></svg>Import
+        <span class="nbadge">GSheets</span>
+      </button>
+      <button class="nav" onclick="go('log',this)">
+        <svg viewBox="0 0 16 16"><path d="M2 2h12v2H2V2zm0 4h9v2H2V6zm0 4h12v2H2v-2zm0 4h7v2H2v-2z"/></svg>Activity Log
+      </button>
+    </div>
+
+    <div class="content">
+
+      <!-- INVENTORY -->
+      <div class="panel on" id="panel-inventory">
+        <div class="stats" id="stats">
+          <div class="scard"><div class="slbl">Total Items</div><div class="sval">—</div></div>
+          <div class="scard"><div class="slbl">Available</div><div class="sval g">—</div></div>
+          <div class="scard"><div class="slbl">Deployed</div><div class="sval a">—</div></div>
+          <div class="scard"><div class="slbl">Maintenance</div><div class="sval r">—</div></div>
+        </div>
+        <div class="toolbar">
+          <div class="swrap">
+            <svg viewBox="0 0 16 16"><path d="M6.5 1a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm8.4 13.9-3.5-3.5a6.5 6.5 0 1 0-1 1l3.5 3.5a.7.7 0 0 0 1-1z"/></svg>
+            <input class="sinp" type="text" placeholder="Search item name, tag, location…" id="srch" oninput="renderTable()">
+          </div>
+          <select class="fsel" id="fcat" onchange="renderTable()">
+            <option value="">All categories</option>
+            <option>PC Prod</option><option>PC Office</option><option>Prod Equipment</option>
+            <option>IT Equipment</option><option>Furnitures</option><option>Event Props</option><option>Laptop</option>
+          </select>
+          <select class="fsel" id="fst" onchange="renderTable()">
+            <option value="">All statuses</option>
+            <option>Available</option><option>Deployed</option><option>Maintenance</option><option>Retired</option>
+          </select>
+          <button class="bp" onclick="openAdd()">+ Add Item</button>
+        </div>
+        <div class="twrap">
+          <table>
+            <thead><tr>
+              <th style="width:9%">New Tag</th><th style="width:10%">Asset Tag</th>
+              <th style="width:10%">Category</th><th style="width:18%">Item Name</th>
+              <th style="width:10%">Status</th><th style="width:14%">Location</th>
+              <th style="width:29%">Actions</th>
+            </tr></thead>
+            <tbody id="tbody"><tr class="erow"><td colspan="7">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- QR -->
+      <div class="panel" id="panel-qr">
+        <div class="toolbar">
+          <div class="swrap">
+            <svg viewBox="0 0 16 16"><path d="M6.5 1a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm8.4 13.9-3.5-3.5a6.5 6.5 0 1 0-1 1l3.5 3.5a.7.7 0 0 0 1-1z"/></svg>
+            <input class="sinp" type="text" placeholder="Filter QR codes…" id="qrsrch" oninput="renderQR()">
+          </div>
+        </div>
+        <div class="qgrid" id="qgrid"></div>
+      </div>
+
+      <!-- SCAN -->
+      <div class="panel" id="panel-scan">
+        <div class="scard2">
+          <div style="font-size:13px;font-weight:500;margin-bottom:.4rem;">Scan Equipment QR Code</div>
+          <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:1rem;">Point your camera at any equipment QR code to look it up instantly.</div>
+          <div id="reader"></div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button class="bp" id="startbtn" onclick="startScan()">Start Camera</button>
+            <button class="bs" id="stopbtn" onclick="stopScan()" style="display:none">Stop Camera</button>
+          </div>
+          <div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem;">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:8px;">Or enter a New Tag or Asset Tag manually:</div>
+            <div style="display:flex;gap:8px;">
+              <input class="finp" id="manid" placeholder="e.g. NT-001 or AT-XYZ" style="max-width:210px;">
+              <button class="bs" onclick="manLookup()">Look Up</button>
+            </div>
+          </div>
+        </div>
+        <div id="scanres" style="display:none"></div>
+      </div>
+
+      <!-- ══ IMPORT ══ -->
+      <div class="panel" id="panel-import">
+
+        <!-- Step 1 -->
+        <div class="isec">
+          <div class="isec-t">Step 1 — Your Existing Google Sheet</div>
+          <div class="isec-s">
+            Copy the Sheet ID from your existing spreadsheet's URL:<br>
+            <code style="font-family:var(--mono);font-size:11px;color:var(--text2);">docs.google.com/spreadsheets/d/<strong style="color:var(--accent)">[SHEET ID]</strong>/edit</code><br><br>
+            Make sure the sheet is shared as <strong>"Anyone with the link can view"</strong>.
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <label class="flbl">Sheet ID <span class="req">*</span></label>
+              <input class="finp" id="impid" placeholder="1BxiMVs0XRA5nFMd…">
+            </div>
+            <button class="bs" id="discbtn" onclick="discoverTabs()" style="margin-bottom:0;white-space:nowrap;">
+              🔍 Discover Tabs
+            </button>
+          </div>
+
+          <!-- Tab picker — shown after Discover Tabs -->
+          <div class="tab-picker" id="tab-picker">
+            <div style="font-size:12px;color:var(--text2);margin:12px 0 8px;">
+              Found these tabs. Click the one that has your equipment data:
+            </div>
+            <div id="tab-cards"></div>
+          </div>
+
+          <!-- Selected tab confirmation -->
+          <div style="margin-top:10px;">
+            <label class="flbl">Tab Name <span style="color:var(--text3);font-weight:400">(filled automatically or type manually)</span></label>
+            <input class="finp" id="imptab" placeholder="Leave blank to use first tab">
+          </div>
+          <div style="margin-top:10px;">
+            <label class="flbl">First row is a header?</label>
+            <select class="fsel" id="imphdr" style="max-width:260px;">
+              <option value="true">Yes — row 1 contains column headers</option>
+              <option value="false">No — row 1 is data</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="isec">
+          <div class="isec-t">Step 2 — Map Your Columns</div>
+          <div class="isec-s">
+            Enter the column letter (A, B, C…) or number (1, 2, 3…) from your source sheet for each field.<br>
+            Only <strong>Item Name</strong> is required — leave others blank if your sheet doesn't have them.
+          </div>
+          <div class="cgrid">
+            <div class="crow"><label class="clbl">Asset Tag</label><input class="cinp" id="cm-assetTag" placeholder="e.g. A"></div>
+            <div class="crow"><label class="clbl">Category</label><input class="cinp" id="cm-category" placeholder="e.g. B"></div>
+            <div class="crow"><label class="clbl">Item Name <span class="req">*</span></label><input class="cinp" id="cm-itemName" placeholder="e.g. C"></div>
+            <div class="crow"><label class="clbl">Description</label><input class="cinp" id="cm-description" placeholder="e.g. D"></div>
+            <div class="crow"><label class="clbl">Serial</label><input class="cinp" id="cm-serial" placeholder="e.g. E"></div>
+            <div class="crow"><label class="clbl">Status</label><input class="cinp" id="cm-status" placeholder="e.g. F"></div>
+            <div class="crow"><label class="clbl">Assigned To/Event</label><input class="cinp" id="cm-assigned" placeholder="e.g. G"></div>
+            <div class="crow"><label class="clbl">Location</label><input class="cinp" id="cm-location" placeholder="e.g. H"></div>
+            <div class="crow"><label class="clbl">Notes</label><input class="cinp" id="cm-notes" placeholder="e.g. I"></div>
+          </div>
+          <button class="bp" id="prevbtn" onclick="runPreview()">Preview Import →</button>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="isec" id="step3" style="display:none">
+          <div class="isec-t">Step 3 — Review &amp; Confirm</div>
+          <div class="isec-s">Items in <strong style="color:var(--green)">green</strong> will be imported. Items in <strong style="color:var(--text3)">grey</strong> are skipped — a matching Item Name or Serial already exists in EquipTrack.</div>
+          <div class="tab-used" id="tab-used"></div>
+          <div class="psumm" id="psumm"></div>
+          <div class="ptabs">
+            <button class="ptab on" id="pt-i" onclick="ptab('i')">To Import</button>
+            <button class="ptab" id="pt-s" onclick="ptab('s')">To Skip</button>
+          </div>
+          <div id="pview-i">
+            <div class="ptwrap"><table class="pt">
+              <thead><tr><th>Row</th><th>Item Name</th><th>Asset Tag</th><th>Category</th><th>Serial</th><th>Status</th><th>Location</th></tr></thead>
+              <tbody id="ptbody-i"></tbody>
+            </table></div>
+          </div>
+          <div id="pview-s" style="display:none">
+            <div class="ptwrap"><table class="pt">
+              <thead><tr><th>Row</th><th>Item Name</th><th>Serial</th><th>Skip Reason</th></tr></thead>
+              <tbody id="ptbody-s"></tbody>
+            </table></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);">
+            <button class="bs" onclick="resetImport()">← Start Over</button>
+            <button class="bp" id="confbtn" onclick="doImport(false)">Confirm Import</button>
+          </div>
+        </div>
+
+      </div><!-- /import -->
+
+      <!-- LOG -->
+      <div class="panel" id="panel-log">
+        <div class="toolbar">
+          <div class="swrap">
+            <svg viewBox="0 0 16 16"><path d="M6.5 1a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm8.4 13.9-3.5-3.5a6.5 6.5 0 1 0-1 1l3.5 3.5a.7.7 0 0 0 1-1z"/></svg>
+            <input class="sinp" type="text" placeholder="Search log…" id="logsrch" oninput="renderLog()">
+          </div>
+          <button class="bs" onclick="exportLog()">Export CSV</button>
+        </div>
+        <div class="twrap">
+          <table>
+            <thead><tr>
+              <th style="width:17%">Timestamp</th><th style="width:21%">Item Name</th>
+              <th style="width:10%">New Tag</th><th style="width:13%">Action</th><th style="width:39%">Details</th>
+            </tr></thead>
+            <tbody id="logbody"><tr class="erow"><td colspan="5">No activity yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+
+  <div class="bnav">
+    <div class="bnavin">
+      <button class="bni on" onclick="go('inventory',this)" id="bni-inventory">
+        <svg viewBox="0 0 16 16"><path d="M2 2h12v3H2V2zm0 4.5h12v3H2v-3zm0 4.5h12v3H2v-3z"/></svg>Inventory
+      </button>
+      <button class="bni" onclick="go('qr',this)" id="bni-qr">
+        <svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="3" height="3" rx=".5"/><rect x="13" y="9" width="3" height="3" rx=".5"/><rect x="9" y="13" width="3" height="3" rx=".5"/><rect x="13" y="13" width="3" height="3" rx=".5"/></svg>QR
+      </button>
+      <button class="bni" onclick="go('scan',this)" id="bni-scan">
+        <svg viewBox="0 0 16 16"><path d="M1 5V2h3V1H0v4h1zm14 0V1h-4v1h3v3h1zM1 11v3h3v1H0v-4h1zm14 0v4h-4v-1h3v-3h1zM3 4h10v1H3V4zm0 7h10v1H3v-1zM3 7.5h10v1H3v-1z"/></svg>Scan
+      </button>
+      <button class="bni" onclick="go('import',this)" id="bni-import">
+        <svg viewBox="0 0 16 16"><path d="M8 1v9m0 0l-3-3m3 3l3-3M2 12v2h12v-2H2z"/></svg>Import
+      </button>
+      <button class="bni" onclick="go('log',this)" id="bni-log">
+        <svg viewBox="0 0 16 16"><path d="M2 2h12v2H2V2zm0 4h9v2H2V6zm0 4h12v2H2v-2zm0 4h7v2H2v-2z"/></svg>Log
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="overlay" id="m-item">
+  <div class="modal">
+    <div class="mhdr"><div class="mtitle" id="m-title">Add Item</div><button class="mclose" onclick="closeM('m-item')">×</button></div>
+    <div class="frow2">
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Asset Tag</label><input class="finp" id="f-assetTag" placeholder="e.g. AT-2024-001"></div>
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Category <span class="req">*</span></label>
+        <select class="fsel" id="f-category"><option value="">— Select —</option><option>PC Prod</option><option>PC Office</option><option>Prod Equipment</option><option>IT Equipment</option><option>Furnitures</option><option>Event Props</option><option>Laptop</option></select>
+      </div>
+    </div>
+    <div class="frow" style="margin-top:12px"><label class="flbl">Item Name <span class="req">*</span></label><input class="finp" id="f-itemName" placeholder="e.g. Shure SM58 Microphone"></div>
+    <div class="frow"><label class="flbl">Description</label><input class="finp" id="f-description" placeholder="e.g. Dynamic vocal mic, cardioid pattern"></div>
+    <div class="frow2">
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Serial</label><input class="finp" id="f-serial" placeholder="Serial number"></div>
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Status</label>
+        <select class="fsel" id="f-status"><option>Available</option><option>Deployed</option><option>Maintenance</option><option>Retired</option></select>
+      </div>
+    </div>
+    <div class="frow2" style="margin-top:12px">
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Assigned To/Event</label><input class="finp" id="f-assigned" placeholder="e.g. Metro Music Fest"></div>
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Location</label><input class="finp" id="f-location" placeholder="e.g. Warehouse A"></div>
+    </div>
+    <div class="frow" style="margin-top:12px"><label class="flbl">Notes</label><textarea class="ftxt" id="f-notes" placeholder="Condition, purchase date, remarks…"></textarea></div>
+    <div class="mftr">
+      <button class="bs" onclick="closeM('m-item')">Cancel</button>
+      <button class="bp" id="savebtn" onclick="saveItem()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- QR MODAL -->
+<div class="overlay" id="m-qr">
+  <div class="modal" style="max-width:320px;">
+    <div class="mhdr"><div class="mtitle" id="qrtitle">QR Code</div><button class="mclose" onclick="closeM('m-qr')">×</button></div>
+    <div class="qmbody">
+      <div id="qrout" style="min-height:180px;display:flex;align-items:center;justify-content:center;"></div>
+      <div class="qlbl">
+        <div class="qn" id="qrname"></div>
+        <div class="qt" id="qrnt"></div>
+        <div class="qs" id="qrat"></div>
+      </div>
+    </div>
+    <div class="mftr" style="justify-content:center;">
+      <button class="bs" onclick="dlQR()">Download PNG</button>
+      <button class="bp" onclick="printQR()">Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS MODAL -->
+<div class="overlay" id="m-status">
+  <div class="modal" style="max-width:400px;">
+    <div class="mhdr"><div class="mtitle">Update Item</div><button class="mclose" onclick="closeM('m-status')">×</button></div>
+    <div style="font-size:14px;font-weight:500;margin-bottom:14px;" id="suname"></div>
+    <div class="frow"><label class="flbl">Status</label>
+      <select class="fsel" id="su-status"><option>Available</option><option>Deployed</option><option>Maintenance</option><option>Retired</option></select>
+    </div>
+    <div class="frow2">
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Assigned To/Event</label><input class="finp" id="su-assigned" placeholder="Event or person"></div>
+      <div class="frow" style="margin-bottom:0"><label class="flbl">Location</label><input class="finp" id="su-location" placeholder="Current location"></div>
+    </div>
+    <div class="frow" style="margin-top:12px"><label class="flbl">Notes</label><textarea class="ftxt" id="su-notes" placeholder="What happened? Any issues?"></textarea></div>
+    <div class="mftr">
+      <button class="bs" onclick="closeM('m-status')">Cancel</button>
+      <button class="bp" onclick="saveStatus()">Save Update</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let URL='', items=[], logs=[];
+let editTag=null, qrItem=null, suTag=null, scanner=null;
+let preview={toImport:[],toSkip:[]};
+
+// ── CONNECTION ───────────────────────────────────────────────
+function connect(){
+  const u=document.getElementById('surl').value.trim();
+  if(!u.startsWith('https://script.google.com')){toast('Please paste a valid Apps Script URL.','er');return;}
+  URL=u; localStorage.setItem('et_url',u); launch();
+}
+function launch(){
+  document.getElementById('setup').style.display='none';
+  document.getElementById('app').style.display='flex';
+  loadAll();
+}
+function disconnect(){
+  if(syncTimer)      clearInterval(syncTimer);
+  if(countdownTimer) clearInterval(countdownTimer);
+  localStorage.removeItem('et_url');
+  location.reload();
+}
+
+// ── API (GET only — avoids CORS) ─────────────────────────────
+function bar(n){
+  const b=document.getElementById('pbar');
+  b.style.width=n+'%';
+  if(n>=100) setTimeout(()=>b.style.width='0%',400);
+}
+async function api(action,data={}){
+  bar(25);
+  const payload=encodeURIComponent(JSON.stringify(data));
+  const ep=URL+'?action='+action+'&payload='+payload+'&t='+Date.now();
+  try{
+    const res=await fetch(ep,{method:'GET'});
+    const json=await res.json();
+    bar(100);
+    if(json.error) throw new Error(json.error);
+    setOnline(true);
+    return json;
+  }catch(e){
+    bar(100); setOnline(false); throw e;
+  }
+}
+// ── SYNC ENGINE ─────────────────────────────────────────────
+const SYNC_INTERVAL = 10 * 60; // 10 minutes in seconds
+let syncTimer      = null;      // setInterval handle
+let countdownTimer = null;      // setInterval handle for clock
+let secondsLeft    = SYNC_INTERVAL;
+let lastItemCount  = 0;         // used to detect new additions
+
+function setOnline(ok){
+  const dot = document.getElementById('cdot');
+  const lbl = document.getElementById('clbl');
+  dot.style.background = ok ? 'var(--green)' : 'var(--red)';
+  lbl.textContent = ok ? 'Connected' : 'Offline — check URL or redeploy';
+}
+
+function startSyncClock(){
+  // Clear any existing timers
+  if(syncTimer)     clearInterval(syncTimer);
+  if(countdownTimer) clearInterval(countdownTimer);
+
+  secondsLeft = SYNC_INTERVAL;
+  updateClock();
+
+  // Countdown display — updates every second
+  countdownTimer = setInterval(() => {
+    secondsLeft--;
+    if(secondsLeft <= 0) secondsLeft = SYNC_INTERVAL;
+    updateClock();
+  }, 1000);
+
+  // Actual sync — fires every SYNC_INTERVAL seconds
+  syncTimer = setInterval(() => {
+    autoSync();
+  }, SYNC_INTERVAL * 1000);
+}
+
+function updateClock(){
+  const el = document.getElementById('syncclock');
+  if(!el) return;
+  const m = Math.floor(secondsLeft / 60);
+  const s = secondsLeft % 60;
+  el.textContent = 'next sync ' + m + ':' + String(s).padStart(2,'0');
+}
+
+async function autoSync(){
+  // Silent background sync — only toasts if new items found
+  try{
+    const d = await api('getAll');
+    const newCount = (d.equipment||[]).length;
+    const added    = newCount - lastItemCount;
+
+    items = d.equipment || [];
+    logs  = d.log       || [];
+    lastItemCount = newCount;
+
+    renderStats(); renderTable(); renderLog();
+    if(document.getElementById('panel-qr').classList.contains('on')) renderQR();
+
+    // Pulse the sync dot to show it just ran
+    const dot = document.getElementById('cdot');
+    dot.classList.remove('pulse');
+    void dot.offsetWidth; // force reflow to restart animation
+    dot.classList.add('pulse');
+    setTimeout(() => dot.classList.remove('pulse'), 1000);
+
+    // Reset countdown
+    secondsLeft = SYNC_INTERVAL;
+
+    if(added > 0){
+      toast('Synced — ' + added + ' new item' + (added>1?'s':'') + ' found in Google Sheet!', 'ok');
+    }
+  } catch(e){
+    // Silent fail — don't interrupt the user for background sync errors
+    setOnline(false);
+  }
+}
+
+async function manualSync(){
+  const btn = document.getElementById('syncbtn');
+  btn.classList.add('syncing');
+  btn.innerHTML = '<svg viewBox="0 0 16 16"><path d="M13.6 2.4A7 7 0 1 0 15 8h-1.5a5.5 5.5 0 1 1-1.1-3.3L10.5 6H15V1.5l-1.4.9z"/></svg> Syncing...';
+  try{
+    // First trigger the script to sync any new Master sheet rows
+    const syncResult = await api('syncNow', {});
+    const newFromMaster = syncResult.synced || 0;
+
+    // Then fetch the latest data
+    const d = await api('getAll');
+    const newCount = (d.equipment||[]).length;
+    const added    = newCount - lastItemCount;
+
+    items = d.equipment || [];
+    logs  = d.log       || [];
+    lastItemCount = newCount;
+
+    renderStats(); renderTable(); renderLog();
+    if(document.getElementById('panel-qr').classList.contains('on')) renderQR();
+
+    secondsLeft = SYNC_INTERVAL;
+    const dot = document.getElementById('cdot');
+    dot.classList.remove('pulse');
+    void dot.offsetWidth;
+    dot.classList.add('pulse');
+    setTimeout(() => dot.classList.remove('pulse'), 1000);
+
+    if(added > 0){
+      toast('Synced — ' + added + ' new item' + (added>1?'s':'') +
+            ' picked up from Google Sheet!', 'ok');
+    } else {
+      toast('Synced — inventory is up to date.', 'ok');
+    }
+  } catch(e){
+    toast('Sync failed: ' + e.message, 'er');
+    setOnline(false);
+  } finally{
+    btn.classList.remove('syncing');
+    btn.innerHTML = '<svg viewBox="0 0 16 16"><path d="M13.6 2.4A7 7 0 1 0 15 8h-1.5a5.5 5.5 0 1 1-1.1-3.3L10.5 6H15V1.5l-1.4.9z"/></svg> Sync';
+  }
+}
+
+async function loadAll(){
+  document.getElementById('cdot').style.background = 'var(--amber)';
+  document.getElementById('clbl').textContent = 'Connecting…';
+  try{
+    const d = await api('getAll');
+    items = d.equipment || [];
+    logs  = d.log       || [];
+    lastItemCount = items.length;
+    setOnline(true);
+    renderStats(); renderTable(); renderLog();
+    if(document.getElementById('panel-qr').classList.contains('on')) renderQR();
+    startSyncClock(); // kick off auto-sync after first successful load
+  } catch(e){
+    toast('Cannot reach Google Sheets: ' + e.message, 'er');
+  }
+}
+
+// ── TOAST ────────────────────────────────────────────────────
+function toast(msg,type=''){
+  const w=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className='toast '+type; el.textContent=msg; w.appendChild(el);
+  setTimeout(()=>el.remove(),5000);
+}
+
+// ── TABS ─────────────────────────────────────────────────────
+function go(tab,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav,.bni').forEach(b=>b.classList.remove('on'));
+  document.getElementById('panel-'+tab).classList.add('on');
+  if(btn) btn.classList.add('on');
+  const bni=document.getElementById('bni-'+tab);
+  if(bni) bni.classList.add('on');
+  if(tab==='qr') setTimeout(renderQR,80);
+  if(tab==='log') renderLog();
+  if(tab!=='scan') stopScan();
+}
+
+// ── STATS + TABLE ────────────────────────────────────────────
+function renderStats(){
+  const t=items.length,a=items.filter(x=>x.status==='Available').length,
+        d=items.filter(x=>x.status==='Deployed').length,m=items.filter(x=>x.status==='Maintenance').length;
+  document.getElementById('stats').innerHTML=`
+    <div class="scard"><div class="slbl">Total Items</div><div class="sval">${t}</div></div>
+    <div class="scard"><div class="slbl">Available</div><div class="sval g">${a}</div></div>
+    <div class="scard"><div class="slbl">Deployed</div><div class="sval a">${d}</div></div>
+    <div class="scard"><div class="slbl">Maintenance</div><div class="sval r">${m}</div></div>`;
+}
+function renderTable(){
+  const s=(document.getElementById('srch').value||'').toLowerCase();
+  const c=document.getElementById('fcat').value,st=document.getElementById('fst').value;
+  const f=items.filter(e=>
+    (!s||e.itemName.toLowerCase().includes(s)||e.newTag.toLowerCase().includes(s)||
+     (e.assetTag||'').toLowerCase().includes(s)||(e.location||'').toLowerCase().includes(s)||
+     (e.description||'').toLowerCase().includes(s))
+    &&(!c||e.category===c)&&(!st||e.status===st));
+  const tb=document.getElementById('tbody');
+  if(!f.length){tb.innerHTML=`<tr class="erow"><td colspan="7">No items found.</td></tr>`;return;}
+  tb.innerHTML=f.map(e=>`<tr>
+    <td style="font-family:var(--mono);font-size:11px;color:var(--accent);">${e.newTag}</td>
+    <td style="font-family:var(--mono);font-size:11px;">${e.assetTag||'—'}</td>
+    <td>${e.category||'—'}</td>
+    <td title="${e.itemName}">${e.itemName}</td>
+    <td><span class="badge b-${(e.status||'available').toLowerCase()}">${e.status||'Available'}</span></td>
+    <td title="${e.location||'—'}">${e.location||'—'}</td>
+    <td>
+      <button class="alink" onclick="openEdit('${e.newTag}')">Edit</button>
+      <button class="alink" onclick="showQR('${e.newTag}')">QR</button>
+      <button class="alink" onclick="openStatus('${e.newTag}')">Update</button>
+      <button class="alink d" onclick="delItem('${e.newTag}')">Delete</button>
+    </td>
+  </tr>`).join('');
+}
+
+// ── MODALS ───────────────────────────────────────────────────
+function openM(id){document.getElementById(id).classList.add('on');}
+function closeM(id){
+  document.getElementById(id).classList.remove('on');
+  if(id==='m-qr') document.getElementById('qrout').innerHTML='';
+}
+function openAdd(){
+  editTag=null;
+  document.getElementById('m-title').textContent='Add Item';
+  document.getElementById('savebtn').textContent='Save Item';
+  ['f-assetTag','f-itemName','f-description','f-serial','f-assigned','f-location','f-notes']
+    .forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-category').value='';
+  document.getElementById('f-status').value='Available';
+  openM('m-item');
+}
+function openEdit(tag){
+  const e=items.find(x=>x.newTag===tag);if(!e)return;
+  editTag=tag;
+  document.getElementById('m-title').textContent='Edit Item';
+  document.getElementById('savebtn').textContent='Save Changes';
+  document.getElementById('f-assetTag').value   =e.assetTag   ||'';
+  document.getElementById('f-category').value   =e.category   ||'';
+  document.getElementById('f-itemName').value   =e.itemName   ||'';
+  document.getElementById('f-description').value=e.description||'';
+  document.getElementById('f-serial').value     =e.serial     ||'';
+  document.getElementById('f-status').value     =e.status     ||'Available';
+  document.getElementById('f-assigned').value   =e.assigned   ||'';
+  document.getElementById('f-location').value   =e.location   ||'';
+  document.getElementById('f-notes').value      =e.notes      ||'';
+  openM('m-item');
+}
+async function saveItem(){
+  const name=document.getElementById('f-itemName').value.trim();
+  if(!name){toast('Item Name is required.','er');return;}
+  const b={
+    newTag:editTag||null,
+    assetTag:   document.getElementById('f-assetTag').value.trim(),
+    category:   document.getElementById('f-category').value,
+    itemName:   name,
+    description:document.getElementById('f-description').value.trim(),
+    serial:     document.getElementById('f-serial').value.trim(),
+    status:     document.getElementById('f-status').value,
+    assigned:   document.getElementById('f-assigned').value.trim(),
+    location:   document.getElementById('f-location').value.trim(),
+    notes:      document.getElementById('f-notes').value.trim(),
+  };
+  const btn=document.getElementById('savebtn');
+  btn.textContent='Saving…';btn.disabled=true;
+  try{
+    await api(editTag?'updateItem':'addItem',b);
+    toast(editTag?'Item updated.':'Item added.','ok');
+    closeM('m-item');await loadAll();
+  }catch(e){toast('Error: '+e.message,'er');}
+  finally{btn.textContent='Save Item';btn.disabled=false;}
+}
+async function delItem(tag){
+  const e=items.find(x=>x.newTag===tag);
+  if(!e||!confirm('Delete "'+e.itemName+'"?')) return;
+  try{await api('deleteItem',{newTag:tag});toast('Item deleted.','ok');await loadAll();}
+  catch(err){toast('Error: '+err.message,'er');}
+}
+
+// ── STATUS ───────────────────────────────────────────────────
+function openStatus(tag){
+  const e=items.find(x=>x.newTag===tag);if(!e)return;
+  suTag=tag;
+  document.getElementById('suname').textContent=e.itemName+' · '+e.newTag;
+  document.getElementById('su-status').value  =e.status  ||'Available';
+  document.getElementById('su-assigned').value=e.assigned||'';
+  document.getElementById('su-location').value=e.location||'';
+  document.getElementById('su-notes').value='';
+  openM('m-status');
+}
+async function saveStatus(){
+  const e=items.find(x=>x.newTag===suTag);if(!e)return;
+  try{
+    await api('updateStatus',{
+      newTag:suTag,
+      status:  document.getElementById('su-status').value,
+      assigned:document.getElementById('su-assigned').value.trim(),
+      location:document.getElementById('su-location').value.trim(),
+      notes:   document.getElementById('su-notes').value.trim(),
+      oldStatus:e.status
+    });
+    toast('Status updated.','ok');closeM('m-status');await loadAll();
+  }catch(err){toast('Error: '+err.message,'er');}
+}
+
+// ── QR ───────────────────────────────────────────────────────
+function renderQR(){
+  const s=(document.getElementById('qrsrch').value||'').toLowerCase();
+  const f=items.filter(e=>!s||e.itemName.toLowerCase().includes(s)||
+    e.newTag.toLowerCase().includes(s)||(e.assetTag||'').toLowerCase().includes(s));
+  const g=document.getElementById('qgrid');
+  g.innerHTML=f.map(e=>`
+    <div class="qcard" onclick="showQR('${e.newTag}')">
+      <div class="qcard-name">${e.itemName}</div>
+      <div class="qcard-nt">${e.newTag}</div>
+      <div class="qcard-sub">${e.assetTag?'AT: '+e.assetTag:e.category||''}</div>
+      <div id="mq-${e.newTag}" style="display:flex;justify-content:center;margin-bottom:8px;"></div>
+      <div class="qcard-hint">Tap to enlarge &amp; print</div>
+    </div>`).join('');
+  f.forEach(e=>{
+    const el=document.getElementById('mq-'+e.newTag);if(!el)return;
+    try{new QRCode(el,{text:e.newTag+'|'+e.itemName,width:80,height:80,correctLevel:QRCode.CorrectLevel.M});}catch(err){}
+  });
+}
+function showQR(tag){
+  const e=items.find(x=>x.newTag===tag);if(!e)return;
+  qrItem=e;
+  document.getElementById('qrtitle').textContent=e.newTag;
+  document.getElementById('qrname').textContent=e.itemName;
+  document.getElementById('qrnt').textContent='New Tag: '+e.newTag;
+  document.getElementById('qrat').textContent=e.assetTag?'Asset Tag: '+e.assetTag:(e.serial?'Serial: '+e.serial:'');
+  const out=document.getElementById('qrout');out.innerHTML='';
+  setTimeout(()=>{try{new QRCode(out,{text:e.newTag+'|'+e.itemName,width:190,height:190,correctLevel:QRCode.CorrectLevel.M});}catch(err){}},50);
+  openM('m-qr');
+}
+function dlQR(){
+  const i=document.querySelector('#qrout img')||document.querySelector('#qrout canvas');if(!i)return;
+  const a=document.createElement('a');
+  a.href=i.tagName==='IMG'?i.src:i.toDataURL('image/png');
+  a.download=(qrItem?qrItem.newTag:'qr')+'.png';a.click();
+}
+function printQR(){
+  const i=document.querySelector('#qrout img')||document.querySelector('#qrout canvas');
+  const src=i?(i.tagName==='IMG'?i.src:i.toDataURL('image/png')):'';
+  const e=qrItem;
+  const w=window.open('','_blank','width=420,height=560');
+  w.document.write(`<html><head><title>${e.newTag}</title>
+  <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;padding:30px;background:#fff;}
+  img{width:220px;height:220px;border:1px solid #eee;padding:10px;border-radius:8px;}
+  h3{margin:12px 0 4px;font-size:15px;text-align:center;}
+  small{color:#555;font-family:monospace;font-size:11px;display:block;text-align:center;margin:2px 0;}</style></head>
+  <body><img src="${src}"><h3>${e.itemName}</h3>
+  <small>New Tag: ${e.newTag}</small>
+  ${e.assetTag?`<small>Asset Tag: ${e.assetTag}</small>`:''}
+  ${e.serial?`<small>Serial: ${e.serial}</small>`:''}
+  <small>${e.category||''}</small></body></html>`);
+  w.document.close();setTimeout(()=>w.print(),500);
+}
+
+// ── SCANNER ──────────────────────────────────────────────────
+function startScan(){
+  document.getElementById('startbtn').style.display='none';
+  document.getElementById('stopbtn').style.display='inline-block';
+  scanner=new Html5Qrcode('reader');
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:220},
+    d=>{showScanResult(d.split('|')[0].trim(),true);stopScan();},()=>{}
+  ).catch(()=>{
+    document.getElementById('scanres').style.display='block';
+    document.getElementById('scanres').innerHTML=`<div class="sresult" style="border-color:var(--amber)"><div class="srtag">Camera Error</div><div class="srname" style="font-size:14px;color:var(--amber);">Camera access denied. Use manual lookup below.</div></div>`;
+    stopScan();
+  });
+}
+function stopScan(){
+  if(scanner){scanner.stop().catch(()=>{});scanner=null;}
+  document.getElementById('startbtn').style.display='inline-block';
+  document.getElementById('stopbtn').style.display='none';
+}
+function manLookup(){
+  const v=document.getElementById('manid').value.trim();if(!v)return;
+  showScanResult(v,false);
+}
+async function showScanResult(id,cam){
+  const e=items.find(x=>x.newTag.toLowerCase()===id.toLowerCase()||(x.assetTag&&x.assetTag.toLowerCase()===id.toLowerCase()));
+  const area=document.getElementById('scanres');
+  area.style.display='block';
+  if(!e){
+    area.innerHTML=`<div class="sresult" style="border-color:var(--red)"><div class="srtag">Not Found</div><div class="srname" style="color:var(--red);">"${id}" not in inventory</div></div>`;return;
+  }
+  area.innerHTML=`
+    <div class="sresult">
+      <div class="srtag">Item Found · ${cam?'Camera Scan':'Manual Lookup'}</div>
+      <div class="srname">${e.itemName}</div>
+      <div class="srmeta">New Tag: <strong>${e.newTag}</strong>${e.assetTag?' &nbsp;·&nbsp; Asset Tag: '+e.assetTag:''} &nbsp;·&nbsp; ${e.category||'—'}</div>
+      <div class="srmeta"><span class="badge b-${(e.status||'available').toLowerCase()}">${e.status||'Available'}</span> &nbsp; Location: ${e.location||'—'} &nbsp;·&nbsp; Assigned: ${e.assigned||'—'}</div>
+      ${e.description?`<div class="srmeta" style="margin-top:4px;">${e.description}</div>`:''}
+      ${e.notes?`<div class="srmeta" style="color:var(--text3);">Notes: ${e.notes}</div>`:''}
+      <div class="sactions">
+        <button class="sab p" onclick="openStatus('${e.newTag}')">Update Status</button>
+        <button class="sab" onclick="openEdit('${e.newTag}')">Edit Details</button>
+        <button class="sab" onclick="showQR('${e.newTag}')">View QR</button>
+      </div>
+    </div>`;
+  try{await api('addLog',{newTag:e.newTag,itemName:e.itemName,action:'Scanned',details:'Via '+(cam?'camera':'manual entry')});}catch(err){}
+}
+
+// ── IMPORT — TAB DISCOVERY ───────────────────────────────────
+async function discoverTabs(){
+  const sheetId=document.getElementById('impid').value.trim();
+  if(!sheetId){toast('Please enter the Sheet ID first.','er');return;}
+  const btn=document.getElementById('discbtn');
+  btn.textContent='Loading…';btn.disabled=true;
+  try{
+    const d=await api('getTabs',{sheetId});
+    renderTabCards(d.tabs||[]);
+    document.getElementById('tab-picker').classList.add('on');
+  }catch(e){
+    toast('Error: '+e.message,'er');
+  }finally{
+    btn.textContent='🔍 Discover Tabs';btn.disabled=false;
+  }
+}
+
+function renderTabCards(tabs){
+  const container=document.getElementById('tab-cards');
+  if(!tabs.length){container.innerHTML='<p style="color:var(--text3);font-size:12px;">No tabs found.</p>';return;}
+  container.innerHTML=tabs.map((t,i)=>{
+    // Show first row (headers) and second row (sample data) side by side
+    const headerRow = t.preview[0]||[];
+    const sampleRow = t.preview[1]||[];
+    const cols = Math.min(headerRow.length, 8); // show up to 8 cols
+    let previewText = '';
+    for(var c=0;c<cols;c++){
+      const letter = String.fromCharCode(65+c);
+      const hdr = headerRow[c]||'';
+      const val = sampleRow[c]||'';
+      previewText += letter+': '+hdr+(val?' ('+val+')':'')+'\n';
+    }
+    return `<div class="tab-card" id="tc-${i}" onclick="selectTab('${t.name.replace(/'/g,"\\'")}',${i})">
+      <div class="tab-card-name">📋 ${t.name}</div>
+      <div class="tab-card-meta">${t.rows} data rows · ${t.cols} columns</div>
+      <div class="tab-card-preview">${previewText.trim()}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectTab(name, idx){
+  // Highlight selected
+  document.querySelectorAll('.tab-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('tc-'+idx).classList.add('selected');
+  // Fill the tab name input
+  document.getElementById('imptab').value=name;
+  toast('Tab "'+name+'" selected. Now fill in column mappings below.','ok');
+}
+
+// ── IMPORT — PREVIEW & CONFIRM ───────────────────────────────
+async function runPreview(){
+  const sheetId=document.getElementById('impid').value.trim();
+  const tabName=document.getElementById('imptab').value.trim();
+  const hasHeader=document.getElementById('imphdr').value==='true';
+  const colMap={
+    assetTag:   document.getElementById('cm-assetTag').value.trim(),
+    category:   document.getElementById('cm-category').value.trim(),
+    itemName:   document.getElementById('cm-itemName').value.trim(),
+    description:document.getElementById('cm-description').value.trim(),
+    serial:     document.getElementById('cm-serial').value.trim(),
+    status:     document.getElementById('cm-status').value.trim(),
+    assigned:   document.getElementById('cm-assigned').value.trim(),
+    location:   document.getElementById('cm-location').value.trim(),
+    notes:      document.getElementById('cm-notes').value.trim(),
+  };
+  if(!sheetId){toast('Please enter the Sheet ID.','er');return;}
+  if(!colMap.itemName){toast('Item Name column mapping is required.','er');return;}
+  const btn=document.getElementById('prevbtn');
+  btn.textContent='Scanning…';btn.disabled=true;
+  try{
+    const d=await api('previewImport',{sheetId,tabName,colMap,hasHeader});
+    preview=d;
+    renderPreview(d);
+    document.getElementById('step3').style.display='block';
+    // Show which tab was actually used
+    const tu=document.getElementById('tab-used');
+    tu.textContent='✓ Reading from tab: "'+d.tabUsed+'"';
+    tu.classList.add('on');
+    document.getElementById('step3').scrollIntoView({behavior:'smooth',block:'start'});
+    toast(d.totalSource+' rows found — '+d.toImport.length+' to import, '+d.toSkip.length+' to skip.','nf');
+  }catch(e){
+    toast('Preview error: '+e.message,'er');
+  }finally{
+    btn.textContent='Preview Import →';btn.disabled=false;
+  }
+}
+
+function renderPreview(d){
+  document.getElementById('psumm').innerHTML=`
+    <div class="ppill g">✓ ${d.toImport.length} to import</div>
+    <div class="ppill gr">— ${d.toSkip.length} to skip</div>
+    <div class="ppill a">∑ ${d.totalSource} total rows</div>`;
+  const ib=document.getElementById('ptbody-i');
+  ib.innerHTML=d.toImport.length
+    ?d.toImport.map(r=>`<tr>
+        <td style="color:var(--text3)">${r.sourceRow}</td>
+        <td><span class="badge b-import">+</span> ${r.itemName}</td>
+        <td style="font-family:var(--mono);font-size:11px">${r.assetTag||'—'}</td>
+        <td>${r.category||'—'}</td>
+        <td style="font-family:var(--mono);font-size:11px">${r.serial||'—'}</td>
+        <td><span class="badge b-${(r.status||'available').toLowerCase()}">${r.status||'Available'}</span></td>
+        <td>${r.location||'—'}</td>
+      </tr>`).join('')
+    :`<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:2rem">Nothing new to import.</td></tr>`;
+  const sb=document.getElementById('ptbody-s');
+  sb.innerHTML=d.toSkip.length
+    ?d.toSkip.map(r=>`<tr>
+        <td style="color:var(--text3)">${r.sourceRow}</td>
+        <td>${r.itemName}</td>
+        <td style="font-family:var(--mono);font-size:11px">${r.serial||'—'}</td>
+        <td class="skr">${r.skipReason}</td>
+      </tr>`).join('')
+    :`<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:2rem">No items to skip.</td></tr>`;
+  ptab('i');
+}
+
+function ptab(t){
+  document.getElementById('pview-i').style.display=t==='i'?'block':'none';
+  document.getElementById('pview-s').style.display=t==='s'?'block':'none';
+  document.getElementById('pt-i').classList.toggle('on',t==='i');
+  document.getElementById('pt-s').classList.toggle('on',t==='s');
+}
+
+// Import state — persists across retries so you can resume if it stops
+let importState = { startIdx: 0, imported: 0, skipped: 0 };
+
+async function doImport(resume){
+  if(!preview.toImport.length){toast('Nothing to import.','er');return;}
+  const btn=document.getElementById('confbtn');
+  const retryBtn=document.getElementById('retrybtn');
+  btn.disabled=true;
+  if(retryBtn) retryBtn.style.display='none';
+
+  // Reset counters on fresh start, keep them on resume
+  if(!resume){ importState = { startIdx:0, imported:0, skipped:0 }; }
+
+  const allRows = preview.toImport;
+  const CHUNK   = 10; // 10 rows/batch — very safe for all network conditions
+  const total   = allRows.length;
+  const batches = Math.ceil(total / CHUNK);
+  let batchNum  = Math.floor(importState.startIdx / CHUNK);
+
+  try{
+    for(let i = importState.startIdx; i < total; i += CHUNK){
+      batchNum++;
+      const chunk = allRows.slice(i, i + CHUNK);
+      btn.textContent = 'Importing ' + Math.min(i+CHUNK, total) + ' / ' + total + '...';
+      bar(Math.round(((i + CHUNK) / total) * 90));
+
+      const slim = chunk.map(r => ({
+        assetTag:    r.assetTag    || '',
+        category:    r.category    || '',
+        itemName:    r.itemName    || '',
+        description: r.description || '',
+        serial:      r.serial      || '',
+        status:      r.status      || 'Available',
+        assigned:    r.assigned    || '',
+        location:    r.location    || '',
+        notes:       r.notes       || ''
+      }));
+
+      // Retry each batch up to 3 times before giving up
+      let data, lastErr;
+      for(let attempt = 1; attempt <= 3; attempt++){
+        try{
+          data = await api('confirmImport', { rows: slim });
+          lastErr = null;
+          break;
+        } catch(e){
+          lastErr = e;
+          if(attempt < 3){
+            // Wait 1.5s between retries
+            await new Promise(res => setTimeout(res, 1500));
+          }
+        }
+      }
+
+      if(lastErr){
+        // Save progress so user can resume
+        importState.startIdx = i;
+        showResumeButton(importState.imported, importState.skipped, i, total);
+        throw lastErr;
+      }
+
+      importState.imported += data.imported || 0;
+      importState.skipped  += data.skipped  || 0;
+      importState.startIdx  = i + CHUNK;
+    }
+
+    bar(100);
+    toast('Done! ' + importState.imported + ' items imported' +
+          (importState.skipped ? ', ' + importState.skipped + ' skipped.' : '.'), 'ok');
+    await loadAll();
+    resetImport();
+    go('inventory', document.querySelector('.nav'));
+  } catch(e){
+    toast('Stopped at item ' + importState.startIdx + ': ' + e.message +
+          ' — click Resume to continue.', 'er');
+    bar(100);
+  } finally{
+    btn.textContent = 'Confirm Import';
+    btn.disabled = false;
+  }
+}
+
+function showResumeButton(imported, skipped, fromIdx, total){
+  let rb = document.getElementById('retrybtn');
+  if(!rb){
+    rb = document.createElement('button');
+    rb.id = 'retrybtn';
+    rb.className = 'bp';
+    rb.style.background = 'var(--amber)';
+    rb.style.marginLeft = '8px';
+    document.getElementById('confbtn').parentNode.appendChild(rb);
+  }
+  rb.style.display = 'inline-block';
+  rb.textContent = 'Resume from item ' + (fromIdx+1);
+  rb.onclick = () => doImport(true);
+}
+
+function resetImport(){
+  preview={toImport:[],toSkip:[]};
+  document.getElementById('step3').style.display='none';
+  document.getElementById('tab-picker').classList.remove('on');
+  document.getElementById('tab-used').classList.remove('on');
+  document.getElementById('impid').value='';
+  document.getElementById('imptab').value='';
+  ['cm-assetTag','cm-category','cm-itemName','cm-description','cm-serial',
+   'cm-status','cm-assigned','cm-location','cm-notes'].forEach(id=>document.getElementById(id).value='');
+}
+
+// ── LOG ──────────────────────────────────────────────────────
+function renderLog(){
+  const s=(document.getElementById('logsrch').value||'').toLowerCase();
+  const f=logs.filter(l=>!s||(l.itemName||'').toLowerCase().includes(s)||(l.action||'').toLowerCase().includes(s)||(l.details||'').toLowerCase().includes(s));
+  const tb=document.getElementById('logbody');
+  if(!f.length){tb.innerHTML=`<tr class="erow"><td colspan="5">No activity yet.</td></tr>`;return;}
+  tb.innerHTML=f.map(l=>{
+    const c='ll-'+(l.action||'').toLowerCase().replace(/\s+/g,'-');
+    return `<tr>
+      <td style="font-size:11px;white-space:nowrap;font-family:var(--mono)">${l.timestamp||''}</td>
+      <td>${l.itemName||''}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--accent)">${l.newTag||''}</td>
+      <td><span class="badge ${c}">${l.action||''}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${l.details||''}</td>
+    </tr>`;
+  }).join('');
+}
+function exportLog(){
+  const rows=[['Timestamp','Item Name','New Tag','Action','Details']];
+  logs.forEach(l=>rows.push([l.timestamp,l.itemName,l.newTag,l.action,l.details]));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='equiptrack-log-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  const saved=localStorage.getItem('et_url');
+  if(saved){URL=saved;launch();}
+});
+</script>
+</body>
+</html>
