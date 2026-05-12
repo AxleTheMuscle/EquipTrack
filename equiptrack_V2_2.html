@@ -1,3 +1,57 @@
+<!--
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  EquipTrack V2.2
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  CSS
+    [css:root]           Variables & reset
+    [css:setup]          Setup / connect screen
+    [css:app-shell]      Topbar, sidebar, nav
+    [css:table]          Table, badge, toolbar
+    [css:modal]          Modal & overlay
+    [css:toast]          Toasts & progress bar
+    [css:import]         Import wizard
+    [css:events]         Events, dashboard, mother page
+    [css:autocomplete]   Autocomplete dropdown
+
+  HTML
+    [html:setup]         Setup / connect screen
+    [html:app]           App shell wrapper
+    [html:topbar]        Top bar
+    [html:sidebar]       Sidebar nav
+    [html:panel-inventory]
+    [html:panel-qr]
+    [html:panel-scan]
+    [html:panel-import]
+    [html:panel-events]
+    [html:panel-event-detail]
+    [html:panel-log]
+    [html:bottom-nav]    Mobile bottom nav
+    [html:mother-page]   Public tracking page
+    [html:modal-event-create]
+    [html:modal-item]
+    [html:modal-qr]
+    [html:modal-status]
+
+  JS
+    [js:state]           Global state & vars
+    [js:connection]      Connect / disconnect / launch
+    [js:api]             API fetch wrapper
+    [js:sync]            Auto-sync engine
+    [js:toast]           Toast notifications
+    [js:navigation]      go() / tab switching
+    [js:inventory]       Stats, table, CRUD
+    [js:modals]          openM / closeM helpers
+    [js:status]          Status update modal
+    [js:qr]              QR generation & print
+    [js:scanner]         QR camera scanner
+    [js:import]          Sheet import wizard
+    [js:log]             Activity log
+    [js:events]          Events list & create
+    [js:event-dashboard] Event detail panel
+    [js:mother-page]     Public tracking page
+    [js:init]            DOMContentLoaded init
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,6 +63,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <style>
+/* ─── [css:root] Variables & Reset ───────────────────────── */
 :root{
   --bg:#0e0f11;--bg2:#16181c;--bg3:#1e2025;--bg4:#262830;
   --border:#2e3138;--border2:#3a3e48;
@@ -22,6 +77,7 @@
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased;}
 
+/* ─── [css:setup] Setup Screen ────────────────────────────── */
 #setup{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:1.5rem;}
 .setup-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:2.5rem 2rem;max-width:520px;width:100%;}
 .setup-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:1.75rem;}
@@ -44,6 +100,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--s
 .btn-big:hover{background:var(--accent2);}
 .divider{border:none;border-top:1px solid var(--border);margin:1.25rem 0;}
 
+/* ─── [css:app-shell] App Shell ────────────────────────────── */
 #app{display:none;flex-direction:column;height:100vh;overflow:hidden;}
 .topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 1.25rem;height:54px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
 .topbar-logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;}
@@ -97,6 +154,7 @@ select.fsel{padding:8px 10px;border-radius:var(--r);border:1px solid var(--borde
 .bs{padding:8px 14px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;cursor:pointer;white-space:nowrap;font-family:var(--sans);}
 .bs:hover{background:var(--bg4);color:var(--text);}
 
+/* ─── [css:table] Tables, Badges & Toolbar ────────────────── */
 .twrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;}
 table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
 thead{background:var(--bg3);}
@@ -117,6 +175,7 @@ tr:hover td{background:var(--bg3);}
 .alink:hover{opacity:.75;}
 .alink.d{color:var(--red);}
 
+/* ─── [css:modal] Modals & Overlays ───────────────────────── */
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center;padding:1rem;}
 .overlay.on{display:flex;}
 .modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:1.5rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;animation:mIn .2s ease;}
@@ -159,7 +218,7 @@ tr:hover td{background:var(--bg3);}
 .sab:hover{background:var(--bg4);color:var(--text);}
 .sab.p{background:var(--accent);color:#fff;border-color:var(--accent);}
 
-/* ── IMPORT ── */
+/* ─── [css:import] Import Wizard ──────────────────────────── */
 .isec{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;margin-bottom:1rem;}
 .isec-t{font-size:13px;font-weight:500;margin-bottom:.35rem;}
 .isec-s{font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:1rem;}
@@ -215,6 +274,7 @@ tr:hover td{background:var(--bg3);}
 .toast.nf{border-color:var(--purple);color:var(--purple);}
 @keyframes tIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
 
+/* ─── [css:toast] Toasts & Progress Bar ───────────────────── */
 #pbar{height:2px;background:var(--accent);position:fixed;top:0;left:0;width:0%;z-index:999;transition:width .25s;}
 
 .bnav{display:none;background:var(--bg2);border-top:1px solid var(--border);padding:.5rem;flex-shrink:0;}
@@ -234,6 +294,67 @@ tr:hover td{background:var(--bg3);}
   th:nth-child(3),td:nth-child(3){display:none;}
   .toolbar{flex-direction:column;align-items:stretch;}
 }
+
+/* ─── [css:events] Events, Dashboard & Mother Page ─────────── */
+.evt-name-cell{color:var(--accent);}
+.evt-name-cell:hover{text-decoration:underline;}
+.b-planning{background:var(--accent-bg);color:var(--accent);}
+.b-closing{background:var(--purple-bg);color:var(--purple);}
+.b-closed{background:var(--bg4);color:var(--text3);}
+.b-reserved{background:var(--accent-bg);color:var(--accent);}
+.b-loaded{background:var(--amber-bg);color:var(--amber);}
+.b-returned{background:var(--green-bg);color:var(--green);}
+
+.item-row{display:grid;grid-template-columns:1fr 64px 1fr 28px;gap:8px;align-items:start;padding:10px;background:var(--bg3);border-radius:var(--r);border:1px solid var(--border);margin-bottom:6px;}
+.tag-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:28px;}
+.tag-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 10px;background:var(--accent-bg);border:1px solid var(--accent);border-radius:99px;font-size:11px;font-family:var(--mono);color:var(--accent);}
+.tag-chip-btn{background:none;border:none;cursor:pointer;color:var(--text3);padding:0;font-size:13px;line-height:1;display:flex;align-items:center;}
+.tag-chip-btn:hover{color:var(--text);}
+.conflict-msg{font-size:11px;color:var(--amber);margin-top:4px;}
+.item-row-remove{background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;line-height:1;padding:0;align-self:center;}
+.item-row-remove:hover{color:var(--red);}
+
+#mother-page{display:none;min-height:100vh;background:var(--bg);padding:1.5rem 1rem;}
+#mother-page.on{display:block;}
+.mp-wrap{max-width:600px;margin:0 auto;}
+.mp-logo{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3);margin-bottom:1.25rem;}
+.mp-event-status{margin-bottom:.5rem;}
+.mp-title{font-size:22px;font-weight:600;margin-bottom:.3rem;}
+.mp-meta{font-size:13px;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;}
+.mp-section-lbl{font-size:10px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem;}
+.mp-item{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;}
+.mp-item.returned{border-color:var(--green);opacity:.65;}
+.mp-item-info{flex:1;min-width:0;}
+.mp-item-name{font-size:14px;font-weight:500;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mp-item-sub{font-size:11px;font-family:var(--mono);color:var(--text3);}
+.mp-toggle{padding:8px 14px;border-radius:var(--r);border:1px solid;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--sans);white-space:nowrap;background:transparent;}
+.mp-toggle.reserved{color:var(--accent);border-color:var(--accent);}
+.mp-toggle.loaded{color:var(--amber);border-color:var(--amber);}
+.mp-toggle.returned{color:var(--green);border-color:var(--green);}
+.mp-toggle:hover:not(:disabled){opacity:.8;}
+.mp-toggle:disabled{opacity:.4;cursor:not-allowed;}
+.mp-status-sel{padding:8px 10px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg3);color:var(--text);font-family:var(--sans);font-size:13px;font-weight:500;cursor:pointer;min-width:110px;}
+.mp-status-sel:focus{outline:2px solid var(--accent);border-color:transparent;}
+.mp-status-sel:disabled{opacity:.45;cursor:not-allowed;}
+.mp-spin{display:inline-block;width:13px;height:13px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:mpSpin .6s linear infinite;vertical-align:middle;flex-shrink:0;}
+@keyframes mpSpin{to{transform:rotate(360deg);}}
+.mp-close-wrap{padding-top:1.25rem;border-top:1px solid var(--border);margin-top:1.25rem;}
+.mp-close-btn{width:100%;padding:14px;border-radius:var(--r);border:1px solid var(--red);font-size:15px;font-weight:500;cursor:pointer;font-family:var(--sans);background:var(--red-bg);color:var(--red);}
+.mp-close-btn:disabled{opacity:.35;cursor:not-allowed;border-color:var(--border);background:transparent;color:var(--text3);}
+
+.ed-items-table{width:100%;border-collapse:collapse;font-size:13px;}
+.ed-items-table th{padding:8px 12px;text-align:left;font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);background:var(--bg4);font-weight:500;}
+.ed-items-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text);}
+.ed-items-table tr:last-child td{border-bottom:none;}
+.ed-items-table tr:hover td{background:rgba(255,255,255,.02);}
+
+/* ─── [css:autocomplete] Autocomplete Dropdown ──────────── */
+.ac-wrap{position:relative;}
+.ac-list{position:absolute;top:100%;left:0;right:0;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);z-index:400;max-height:180px;overflow-y:auto;margin-top:3px;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none;}
+.ac-list.on{display:block;}
+.ac-item{padding:9px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);}
+.ac-item:last-child{border-bottom:none;}
+.ac-item:hover,.ac-item.hi{background:var(--bg3);color:var(--accent);}
 </style>
 </head>
 <body>
@@ -241,7 +362,7 @@ tr:hover td{background:var(--bg3);}
 <div id="pbar"></div>
 <div class="twrap2" id="toasts"></div>
 
-<!-- SETUP -->
+<!-- ─── [html:setup] Setup / Connect Screen ─── -->
 <div id="setup">
   <div class="setup-card">
     <div class="setup-logo">
@@ -267,8 +388,9 @@ tr:hover td{background:var(--bg3);}
   </div>
 </div>
 
-<!-- APP -->
+<!-- ─── [html:app] App Shell ─── -->
 <div id="app">
+  <!-- ─── [html:topbar] Top Bar ─── -->
   <div class="topbar">
     <div class="topbar-logo">
       <div class="t-icon"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="3" height="3" rx=".5"/><rect x="13" y="9" width="3" height="3" rx=".5"/><rect x="9" y="13" width="3" height="3" rx=".5"/><rect x="13" y="13" width="3" height="3" rx=".5"/></svg></div>
@@ -290,6 +412,7 @@ tr:hover td{background:var(--bg3);}
   </div>
 
   <div class="main">
+    <!-- ─── [html:sidebar] Sidebar Nav ─── -->
     <div class="sidebar">
       <div class="nav-sec">Manage</div>
       <button class="nav on" onclick="go('inventory',this)">
@@ -300,6 +423,9 @@ tr:hover td{background:var(--bg3);}
       </button>
       <button class="nav" onclick="go('scan',this)">
         <svg viewBox="0 0 16 16"><path d="M1 5V2h3V1H0v4h1zm14 0V1h-4v1h3v3h1zM1 11v3h3v1H0v-4h1zm14 0v4h-4v-1h3v-3h1zM3 4h10v1H3V4zm0 7h10v1H3v-1zM3 7.5h10v1H3v-1z"/></svg>Scan QR
+      </button>
+      <button class="nav" onclick="go('events',this)" id="nav-events">
+        <svg viewBox="0 0 16 16"><path d="M11 1v2H5V1H3v2H1v12h14V3h-2V1h-2zM3 5h10v9H3V5zm2 2v2h2V7H5zm4 0v2h2V7H9zm-4 4v2h2v-2H5z"/></svg>Events
       </button>
       <div class="nav-sec">Data</div>
       <button class="nav" onclick="go('import',this)">
@@ -313,7 +439,7 @@ tr:hover td{background:var(--bg3);}
 
     <div class="content">
 
-      <!-- INVENTORY -->
+      <!-- ─── [html:panel-inventory] Inventory Panel ─── -->
       <div class="panel on" id="panel-inventory">
         <div class="stats" id="stats">
           <div class="scard"><div class="slbl">Total Items</div><div class="sval">—</div></div>
@@ -350,7 +476,7 @@ tr:hover td{background:var(--bg3);}
         </div>
       </div>
 
-      <!-- QR -->
+      <!-- ─── [html:panel-qr] QR Codes Panel ─── -->
       <div class="panel" id="panel-qr">
         <div class="toolbar">
           <div class="swrap">
@@ -361,7 +487,7 @@ tr:hover td{background:var(--bg3);}
         <div class="qgrid" id="qgrid"></div>
       </div>
 
-      <!-- SCAN -->
+      <!-- ─── [html:panel-scan] Scan Panel ─── -->
       <div class="panel" id="panel-scan">
         <div class="scard2">
           <div style="font-size:13px;font-weight:500;margin-bottom:.4rem;">Scan Equipment QR Code</div>
@@ -382,7 +508,7 @@ tr:hover td{background:var(--bg3);}
         <div id="scanres" style="display:none"></div>
       </div>
 
-      <!-- ══ IMPORT ══ -->
+      <!-- ─── [html:panel-import] Import Panel ─── -->
       <div class="panel" id="panel-import">
 
         <!-- Step 1 -->
@@ -476,7 +602,69 @@ tr:hover td{background:var(--bg3);}
 
       </div><!-- /import -->
 
-      <!-- LOG -->
+      <!-- ─── [html:panel-events] Events List Panel ─── -->
+      <div class="panel" id="panel-events">
+        <div class="toolbar">
+          <div class="swrap">
+            <svg viewBox="0 0 16 16"><path d="M6.5 1a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm8.4 13.9-3.5-3.5a6.5 6.5 0 1 0-1 1l3.5 3.5a.7.7 0 0 0 1-1z"/></svg>
+            <input class="sinp" type="text" placeholder="Search events…" id="evtsrch" oninput="renderEvents()">
+          </div>
+          <button class="bp" onclick="openCreateEvent()">+ Create Event</button>
+        </div>
+        <div class="twrap">
+          <table>
+            <thead><tr>
+              <th>Event Name</th><th>PIC</th><th style="width:110px">Date</th>
+              <th style="width:110px">Status</th><th style="width:160px">Actions</th>
+            </tr></thead>
+            <tbody id="evtbody"><tr class="erow"><td colspan="5">No events yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ─── [html:panel-event-detail] Event Detail Panel ─── -->
+      <div class="panel" id="panel-event-detail">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:1.5rem;">
+          <button class="bs" style="font-size:12px;padding:5px 12px;" onclick="go('events',document.getElementById('nav-events'))">← Events</button>
+          <span style="color:var(--text3);">/</span>
+          <span style="font-size:13px;color:var(--text2);" id="ed-breadcrumb"></span>
+        </div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:22px;font-weight:600;margin-bottom:4px;" id="ed-title">Event</div>
+            <div style="font-size:13px;color:var(--text2);margin-bottom:8px;" id="ed-meta"></div>
+            <div id="ed-status-badge"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="bs" style="font-size:12px;padding:6px 12px;" onclick="shareDashboardEvent()">Share Tracking Link</button>
+            <button class="bp" id="ed-close-evt-btn" style="font-size:12px;padding:6px 12px;background:var(--red);border-color:var(--red);" onclick="closeDashboardEvent()" disabled>Close Event</button>
+          </div>
+        </div>
+        <div style="margin-bottom:1.5rem;">
+          <div class="flbl" style="margin-bottom:.5rem;">Current Items</div>
+          <div class="twrap" id="ed-items-wrap">
+            <table class="ed-items-table">
+              <thead><tr><th>Item</th><th>Tag</th><th>Status</th><th></th></tr></thead>
+              <tbody id="ed-items"><tr class="erow"><td colspan="4">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:1.25rem;">
+          <div class="flbl" style="margin-bottom:.5rem;">Add Inventory</div>
+          <div style="display:grid;grid-template-columns:1fr 72px auto;gap:8px;align-items:end;">
+            <div class="ac-wrap">
+              <input class="finp" id="ed-add-name" placeholder="Asset Name (e.g. Tripod)"
+                oninput="edAC(this)" onblur="setTimeout(()=>closeEdAC(),150)" autocomplete="off">
+              <div class="ac-list" id="ed-ac-list"></div>
+            </div>
+            <input class="finp" id="ed-add-qty" type="number" min="1" value="1" placeholder="Qty">
+            <button class="bp" id="ed-add-btn" onclick="addItemToDashboard()" style="white-space:nowrap;">Add Items</button>
+          </div>
+          <div class="conflict-msg" id="ed-add-msg" style="margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <!-- ─── [html:panel-log] Activity Log Panel ─── -->
       <div class="panel" id="panel-log">
         <div class="toolbar">
           <div class="swrap">
@@ -499,6 +687,7 @@ tr:hover td{background:var(--bg3);}
     </div><!-- /content -->
   </div><!-- /main -->
 
+  <!-- ─── [html:bottom-nav] Mobile Bottom Nav ─── -->
   <div class="bnav">
     <div class="bnavin">
       <button class="bni on" onclick="go('inventory',this)" id="bni-inventory">
@@ -510,6 +699,9 @@ tr:hover td{background:var(--bg3);}
       <button class="bni" onclick="go('scan',this)" id="bni-scan">
         <svg viewBox="0 0 16 16"><path d="M1 5V2h3V1H0v4h1zm14 0V1h-4v1h3v3h1zM1 11v3h3v1H0v-4h1zm14 0v4h-4v-1h3v-3h1zM3 4h10v1H3V4zm0 7h10v1H3v-1zM3 7.5h10v1H3v-1z"/></svg>Scan
       </button>
+      <button class="bni" onclick="go('events',this)" id="bni-events">
+        <svg viewBox="0 0 16 16"><path d="M11 1v2H5V1H3v2H1v12h14V3h-2V1h-2zM3 5h10v9H3V5zm2 2v2h2V7H5zm4 0v2h2V7H9zm-4 4v2h2v-2H5z"/></svg>Events
+      </button>
       <button class="bni" onclick="go('import',this)" id="bni-import">
         <svg viewBox="0 0 16 16"><path d="M8 1v9m0 0l-3-3m3 3l3-3M2 12v2h12v-2H2z"/></svg>Import
       </button>
@@ -520,7 +712,82 @@ tr:hover td{background:var(--bg3);}
   </div>
 </div>
 
-<!-- ADD / EDIT MODAL -->
+<!-- Asset name datalist (populated from loaded inventory) -->
+<datalist id="asset-name-datalist"></datalist>
+
+
+<!-- ─── [html:mother-page] Public Tracking Page ─── -->
+<div id="mother-page">
+  <div class="mp-wrap">
+    <div class="mp-logo">
+      <div class="t-icon" style="width:22px;height:22px;border-radius:5px;flex-shrink:0;">
+        <svg viewBox="0 0 16 16" style="width:11px;height:11px;fill:#fff;"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="3" height="3" rx=".5"/><rect x="13" y="9" width="3" height="3" rx=".5"/><rect x="9" y="13" width="3" height="3" rx=".5"/><rect x="13" y="13" width="3" height="3" rx=".5"/></svg>
+      </div>
+      EquipTrack — Event Tracker
+    </div>
+    <div class="mp-event-status" id="mp-status-wrap"></div>
+    <div class="mp-title" id="mp-title">Loading…</div>
+    <div class="mp-meta" id="mp-meta"></div>
+    <div class="mp-section-lbl">Equipment Checklist</div>
+    <div id="mp-items">
+      <div style="text-align:center;padding:3rem;color:var(--text3);">Loading event data…</div>
+    </div>
+    <div class="mp-close-wrap">
+      <button class="mp-close-btn" id="mp-close-btn" disabled onclick="closeEventAction()">
+        Close Event — Return All Equipment First
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── [html:modal-event-create] Create Event Modal ─── -->
+<div class="overlay" id="m-event">
+  <div class="modal" style="max-width:640px;">
+    <div class="mhdr">
+      <div class="mtitle">Create Event</div>
+      <button class="mclose" onclick="closeM('m-event')">×</button>
+    </div>
+    <div class="frow2">
+      <div class="frow" style="margin-bottom:0">
+        <label class="flbl">Event Name <span class="req">*</span></label>
+        <input class="finp" id="ev-name" placeholder="e.g. Annual Summit 2026" oninput="evAutoSlug()">
+      </div>
+      <div class="frow" style="margin-bottom:0">
+        <label class="flbl">PIC <span class="req">*</span></label>
+        <input class="finp" id="ev-pic" placeholder="Person in charge">
+      </div>
+    </div>
+    <div class="frow2" style="margin-top:12px;">
+      <div class="frow" style="margin-bottom:0">
+        <label class="flbl">Date <span class="req">*</span></label>
+        <input class="finp" id="ev-date" type="date">
+      </div>
+      <div class="frow" style="margin-bottom:0">
+        <label class="flbl">Slug <span style="color:var(--text3);font-weight:400;">(auto-generated)</span></label>
+        <input class="finp" id="ev-slug" placeholder="annual-summit-2026" oninput="evtSlugManual=true">
+      </div>
+    </div>
+    <div style="margin-top:16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <label class="flbl" style="margin-bottom:0;">Inventory Items</label>
+        <button class="bs" onclick="addItemRow()" style="font-size:12px;padding:5px 10px;">+ Add Item</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 64px 1fr 28px;gap:8px;padding:0 10px 4px;">
+        <span class="flbl" style="margin:0;">Asset Name</span>
+        <span class="flbl" style="margin:0;">Qty</span>
+        <span class="flbl" style="margin:0;">Assigned Tags</span>
+        <span></span>
+      </div>
+      <div id="item-rows"></div>
+    </div>
+    <div class="mftr">
+      <button class="bs" onclick="closeM('m-event')">Cancel</button>
+      <button class="bp" id="ev-savebtn" onclick="saveEvent()">Create Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── [html:modal-item] Add / Edit Item Modal ─── -->
 <div class="overlay" id="m-item">
   <div class="modal">
     <div class="mhdr"><div class="mtitle" id="m-title">Add Item</div><button class="mclose" onclick="closeM('m-item')">×</button></div>
@@ -550,7 +817,7 @@ tr:hover td{background:var(--bg3);}
   </div>
 </div>
 
-<!-- QR MODAL -->
+<!-- ─── [html:modal-qr] QR Code Modal ─── -->
 <div class="overlay" id="m-qr">
   <div class="modal" style="max-width:320px;">
     <div class="mhdr"><div class="mtitle" id="qrtitle">QR Code</div><button class="mclose" onclick="closeM('m-qr')">×</button></div>
@@ -569,7 +836,7 @@ tr:hover td{background:var(--bg3);}
   </div>
 </div>
 
-<!-- STATUS MODAL -->
+<!-- ─── [html:modal-status] Status Update Modal ─── -->
 <div class="overlay" id="m-status">
   <div class="modal" style="max-width:400px;">
     <div class="mhdr"><div class="mtitle">Update Item</div><button class="mclose" onclick="closeM('m-status')">×</button></div>
@@ -590,11 +857,12 @@ tr:hover td{background:var(--bg3);}
 </div>
 
 <script>
+// ─── [js:state] Global State & Variables ──────────────────────
 let URL='', items=[], logs=[];
 let editTag=null, qrItem=null, suTag=null, scanner=null;
 let preview={toImport:[],toSkip:[]};
 
-// ── CONNECTION ───────────────────────────────────────────────
+// ─── [js:connection] Connect / Disconnect / Launch ──────────────
 function connect(){
   const u=document.getElementById('surl').value.trim();
   if(!u.startsWith('https://script.google.com')){toast('Please paste a valid Apps Script URL.','er');return;}
@@ -612,7 +880,7 @@ function disconnect(){
   location.reload();
 }
 
-// ── API (GET only — avoids CORS) ─────────────────────────────
+// ─── [js:api] API Fetch Wrapper ────────────────────────────────
 function bar(n){
   const b=document.getElementById('pbar');
   b.style.width=n+'%';
@@ -633,7 +901,7 @@ async function api(action,data={}){
     bar(100); setOnline(false); throw e;
   }
 }
-// ── SYNC ENGINE ─────────────────────────────────────────────
+// ─── [js:sync] Auto-sync Engine ───────────────────────────────
 const SYNC_INTERVAL = 10 * 60; // 10 minutes in seconds
 let syncTimer      = null;      // setInterval handle
 let countdownTimer = null;      // setInterval handle for clock
@@ -685,10 +953,12 @@ async function autoSync(){
 
     items = d.equipment || [];
     logs  = d.log       || [];
+    events= d.events    || [];
     lastItemCount = newCount;
 
-    renderStats(); renderTable(); renderLog();
+    renderStats(); renderTable(); renderLog(); updateAssetNameDatalist();
     if(document.getElementById('panel-qr').classList.contains('on')) renderQR();
+    if(document.getElementById('panel-events').classList.contains('on')) renderEvents();
 
     // Pulse the sync dot to show it just ran
     const dot = document.getElementById('cdot');
@@ -725,10 +995,12 @@ async function manualSync(){
 
     items = d.equipment || [];
     logs  = d.log       || [];
+    events= d.events    || [];
     lastItemCount = newCount;
 
-    renderStats(); renderTable(); renderLog();
+    renderStats(); renderTable(); renderLog(); updateAssetNameDatalist();
     if(document.getElementById('panel-qr').classList.contains('on')) renderQR();
+    if(document.getElementById('panel-events').classList.contains('on')) renderEvents();
 
     secondsLeft = SYNC_INTERVAL;
     const dot = document.getElementById('cdot');
@@ -759,9 +1031,11 @@ async function loadAll(){
     const d = await api('getAll');
     items = d.equipment || [];
     logs  = d.log       || [];
+    events= d.events    || [];
     lastItemCount = items.length;
     setOnline(true);
-    renderStats(); renderTable(); renderLog();
+    renderStats(); renderTable(); renderLog(); renderEvents();
+    updateAssetNameDatalist();
     if(document.getElementById('panel-qr').classList.contains('on')) renderQR();
     startSyncClock(); // kick off auto-sync after first successful load
   } catch(e){
@@ -769,7 +1043,7 @@ async function loadAll(){
   }
 }
 
-// ── TOAST ────────────────────────────────────────────────────
+// ─── [js:toast] Toast Notifications ──────────────────────────
 function toast(msg,type=''){
   const w=document.getElementById('toasts');
   const el=document.createElement('div');
@@ -777,7 +1051,7 @@ function toast(msg,type=''){
   setTimeout(()=>el.remove(),5000);
 }
 
-// ── TABS ─────────────────────────────────────────────────────
+// ─── [js:navigation] Tab / Panel Navigation ──────────────────
 function go(tab,btn){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
   document.querySelectorAll('.nav,.bni').forEach(b=>b.classList.remove('on'));
@@ -787,10 +1061,11 @@ function go(tab,btn){
   if(bni) bni.classList.add('on');
   if(tab==='qr') setTimeout(renderQR,80);
   if(tab==='log') renderLog();
+  if(tab==='events') renderEvents();
   if(tab!=='scan') stopScan();
 }
 
-// ── STATS + TABLE ────────────────────────────────────────────
+// ─── [js:inventory] Stats, Table & CRUD ──────────────────────
 function renderStats(){
   const t=items.length,a=items.filter(x=>x.status==='Available').length,
         d=items.filter(x=>x.status==='Deployed').length,m=items.filter(x=>x.status==='Maintenance').length;
@@ -826,7 +1101,7 @@ function renderTable(){
   </tr>`).join('');
 }
 
-// ── MODALS ───────────────────────────────────────────────────
+// ─── [js:modals] Modal Helpers ─────────────────────────────────
 function openM(id){document.getElementById(id).classList.add('on');}
 function closeM(id){
   document.getElementById(id).classList.remove('on');
@@ -889,7 +1164,7 @@ async function delItem(tag){
   catch(err){toast('Error: '+err.message,'er');}
 }
 
-// ── STATUS ───────────────────────────────────────────────────
+// ─── [js:status] Status Update Modal ──────────────────────────
 function openStatus(tag){
   const e=items.find(x=>x.newTag===tag);if(!e)return;
   suTag=tag;
@@ -915,7 +1190,7 @@ async function saveStatus(){
   }catch(err){toast('Error: '+err.message,'er');}
 }
 
-// ── QR ───────────────────────────────────────────────────────
+// ─── [js:qr] QR Code Generation & Print ──────────────────────
 function renderQR(){
   const s=(document.getElementById('qrsrch').value||'').toLowerCase();
   const f=items.filter(e=>!s||e.itemName.toLowerCase().includes(s)||
@@ -969,7 +1244,7 @@ function printQR(){
   w.document.close();setTimeout(()=>w.print(),500);
 }
 
-// ── SCANNER ──────────────────────────────────────────────────
+// ─── [js:scanner] QR Camera Scanner ───────────────────────────
 function startScan(){
   document.getElementById('startbtn').style.display='none';
   document.getElementById('stopbtn').style.display='inline-block';
@@ -1015,7 +1290,7 @@ async function showScanResult(id,cam){
   try{await api('addLog',{newTag:e.newTag,itemName:e.itemName,action:'Scanned',details:'Via '+(cam?'camera':'manual entry')});}catch(err){}
 }
 
-// ── IMPORT — TAB DISCOVERY ───────────────────────────────────
+// ─── [js:import] Sheet Import Wizard ──────────────────────────
 async function discoverTabs(){
   const sheetId=document.getElementById('impid').value.trim();
   if(!sheetId){toast('Please enter the Sheet ID first.','er');return;}
@@ -1246,7 +1521,7 @@ function resetImport(){
    'cm-status','cm-assigned','cm-location','cm-notes'].forEach(id=>document.getElementById(id).value='');
 }
 
-// ── LOG ──────────────────────────────────────────────────────
+// ─── [js:log] Activity Log ─────────────────────────────────────
 function renderLog(){
   const s=(document.getElementById('logsrch').value||'').toLowerCase();
   const f=logs.filter(l=>!s||(l.itemName||'').toLowerCase().includes(s)||(l.action||'').toLowerCase().includes(s)||(l.details||'').toLowerCase().includes(s));
@@ -1272,8 +1547,479 @@ function exportLog(){
   a.download='equiptrack-log-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
 }
 
-// ── INIT ─────────────────────────────────────────────────────
+// ─── [js:events] Events List & Create ──────────────────────────
+let events=[], evtItemRows=[], evtSlugManual=false, mpEventData=null, edCurrentData=null;
+
+function evAutoSlug(){
+  if(evtSlugManual) return;
+  const name=document.getElementById('ev-name').value;
+  document.getElementById('ev-slug').value=name.toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+
+function renderEvents(){
+  const s=(document.getElementById('evtsrch').value||'').toLowerCase();
+  const f=events.filter(e=>!s||
+    (e.eventName||'').toLowerCase().includes(s)||
+    (e.pic||'').toLowerCase().includes(s)||
+    (e.slug||'').toLowerCase().includes(s));
+  const tb=document.getElementById('evtbody');
+  if(!f.length){tb.innerHTML=`<tr class="erow"><td colspan="5">No events yet.</td></tr>`;return;}
+  tb.innerHTML=f.map(e=>{
+    const st=(e.status||'planning').toLowerCase();
+    const safeSlug=(e.slug||'').replace(/'/g,"\\'");
+    return `<tr>
+      <td style="font-weight:500;cursor:pointer;" onclick="manageEvent('${safeSlug}')" class="evt-name-cell">${e.eventName}</td>
+      <td>${e.pic||'—'}</td>
+      <td style="font-family:var(--mono);font-size:12px;">${e.date||'—'}</td>
+      <td><span class="badge b-${st}">${e.status||'Planning'}</span></td>
+      <td>
+        <button class="alink" onclick="shareEvent('${safeSlug}')">Share Link</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openCreateEvent(){
+  evtItemRows=[];evtSlugManual=false;
+  ['ev-name','ev-pic','ev-date','ev-slug'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('item-rows').innerHTML='';
+  addItemRow();
+  openM('m-event');
+}
+
+function addItemRow(){
+  const rid='ir'+Date.now();
+  evtItemRows.push({id:rid,name:'',qty:1,tags:[],allAvailable:[]});
+  const container=document.getElementById('item-rows');
+  const d=document.createElement('div');
+  d.id=rid;d.className='item-row';
+  d.innerHTML=`
+    <div><input class="finp" placeholder="e.g. Tripod" style="padding:7px 10px;"
+      list="asset-name-datalist" autocomplete="off"
+      oninput="evtRowName('${rid}',this.value)"
+      onchange="checkRowAvailability('${rid}')"
+      onblur="checkRowAvailability('${rid}')"></div>
+    <div><input class="finp" type="number" min="1" value="1" style="padding:7px 10px;"
+      oninput="evtRowQty('${rid}',this.value)"
+      onchange="checkRowAvailability('${rid}')"
+      onblur="checkRowAvailability('${rid}')"></div>
+    <div>
+      <div class="tag-chips" id="chips-${rid}"><span style="font-size:11px;color:var(--text3);">—</span></div>
+      <div class="conflict-msg" id="cmsg-${rid}"></div>
+    </div>
+    <button class="item-row-remove" onclick="removeItemRow('${rid}')">×</button>`;
+  container.appendChild(d);
+}
+
+function evtRowName(rid,val){
+  const r=evtItemRows.find(x=>x.id===rid);
+  if(r){r.name=val;r.tags=[];renderChips(rid,[]);}
+}
+function evtRowQty(rid,val){
+  const r=evtItemRows.find(x=>x.id===rid);
+  if(r){r.qty=Math.max(1,parseInt(val)||1);r.tags=[];renderChips(rid,[]);}
+}
+function removeItemRow(rid){
+  evtItemRows=evtItemRows.filter(x=>x.id!==rid);
+  document.getElementById(rid)?.remove();
+}
+
+async function checkRowAvailability(rid){
+  const r=evtItemRows.find(x=>x.id===rid);
+  if(!r||!r.name.trim()) return;
+  const chips=document.getElementById('chips-'+rid);
+  const cmsg=document.getElementById('cmsg-'+rid);
+  chips.innerHTML='<span style="font-size:11px;color:var(--text3);">Checking…</span>';
+  cmsg.textContent='';
+  try{
+    const d=await api('checkInventoryAvailability',{assetName:r.name,qty:r.qty});
+    r.tags=d.assigned||[];
+    r.allAvailable=d.allAvailable||[];
+    renderChips(rid,r.tags);
+    if((d.available||0)<r.qty){
+      cmsg.textContent=`⚠ Only ${d.available||0} of ${r.qty} "${r.name}" available`;
+    }
+  }catch(e){
+    chips.innerHTML='<span style="font-size:11px;color:var(--red);">Error checking availability</span>';
+  }
+}
+
+function renderChips(rid,tags){
+  const el=document.getElementById('chips-'+rid);
+  if(!el) return;
+  if(!tags||!tags.length){el.innerHTML='<span style="font-size:11px;color:var(--text3);">—</span>';return;}
+  el.innerHTML=tags.map((t,i)=>`
+    <span class="tag-chip">${t}
+      <button class="tag-chip-btn" onclick="swapChip('${rid}',${i})" title="Change tag">⇄</button>
+    </span>`).join('');
+}
+
+async function swapChip(rid,idx){
+  const r=evtItemRows.find(x=>x.id===rid);
+  if(!r) return;
+  try{
+    const d=await api('checkInventoryAvailability',{assetName:r.name,qty:999});
+    const assigned=new Set(r.tags);
+    const options=(d.allAvailable||[]).filter(t=>!assigned.has(t)||t===r.tags[idx]);
+    if(!options.length){toast('No other "'+r.name+'" tags available.','er');return;}
+    const el=document.getElementById('chips-'+rid);
+    const chips=el.querySelectorAll('.tag-chip');
+    if(!chips[idx]) return;
+    const sel=document.createElement('select');
+    sel.className='finp';
+    sel.style.cssText='padding:3px 6px;font-size:11px;height:26px;display:inline-block;width:auto;min-width:90px;';
+    options.forEach(opt=>{
+      const o=document.createElement('option');
+      o.value=opt;o.textContent=opt;
+      if(opt===r.tags[idx])o.selected=true;
+      sel.appendChild(o);
+    });
+    sel.onchange=()=>{r.tags[idx]=sel.value;renderChips(rid,r.tags);};
+    sel.onblur=()=>renderChips(rid,r.tags);
+    chips[idx].replaceWith(sel);
+    sel.focus();
+  }catch(e){toast('Error: '+e.message,'er');}
+}
+
+async function saveEvent(){
+  const name=document.getElementById('ev-name').value.trim();
+  const pic=document.getElementById('ev-pic').value.trim();
+  const date=document.getElementById('ev-date').value;
+  let slug=document.getElementById('ev-slug').value.trim();
+  if(!name){toast('Event Name is required.','er');return;}
+  if(!pic){toast('PIC is required.','er');return;}
+  if(!date){toast('Date is required.','er');return;}
+  if(!slug) slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  const rows=evtItemRows.filter(r=>r.name.trim()&&r.tags.length>0);
+  if(!rows.length){toast('Add at least one inventory item with assigned tags.','er');return;}
+  const items=rows.flatMap(r=>r.tags.map(tag=>({assetTag:tag,assetName:r.name})));
+  const btn=document.getElementById('ev-savebtn');
+  btn.textContent='Creating…';btn.disabled=true;
+  try{
+    await api('createEvent',{event:{eventName:name,pic,date,slug},items});
+    toast('Event "'+name+'" created!','ok');
+    closeM('m-event');
+    await loadAll();
+    go('events',document.getElementById('nav-events'));
+  }catch(e){toast('Error: '+e.message,'er');}
+  finally{btn.textContent='Create Event';btn.disabled=false;}
+}
+
+// Populate datalist for asset name autocomplete in Create Event modal
+function updateAssetNameDatalist(){
+  const dl=document.getElementById('asset-name-datalist');
+  if(!dl) return;
+  const names=[...new Set(items.map(i=>i.itemName).filter(Boolean))].sort();
+  dl.innerHTML=names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
+}
+
+function manageEvent(slug){ openEventDashboard(slug); }
+
+function shareEvent(slug){
+  const link=window.location.href.split('?')[0]+'?event='+encodeURIComponent(slug);
+  navigator.clipboard.writeText(link)
+    .then(()=>toast('Share link copied to clipboard!','ok'))
+    .catch(()=>{prompt('Copy this link:',link);});
+}
+
+// ─── [js:event-dashboard] Event Detail Panel ───────────────────
+let edSlug='', edEventId='', edEventName='';
+
+async function openEventDashboard(slug){
+  edSlug=slug;
+  document.getElementById('ed-title').textContent='Loading…';
+  document.getElementById('ed-breadcrumb').textContent='';
+  document.getElementById('ed-meta').textContent='';
+  document.getElementById('ed-status-badge').innerHTML='';
+  document.getElementById('ed-items').innerHTML='<tr class="erow"><td colspan="4">Loading…</td></tr>';
+  document.getElementById('ed-add-name').value='';
+  document.getElementById('ed-add-qty').value='1';
+  document.getElementById('ed-add-msg').textContent='';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav,.bni').forEach(b=>b.classList.remove('on'));
+  document.getElementById('panel-event-detail').classList.add('on');
+  document.getElementById('nav-events')?.classList.add('on');
+  document.getElementById('bni-events')?.classList.add('on');
+  try{
+    const d=await api('getEventData',{slug});
+    renderEventDashboard(d);
+  }catch(e){
+    document.getElementById('ed-items').innerHTML=`<tr class="erow"><td colspan="4" style="color:var(--red);">Error: ${e.message}</td></tr>`;
+  }
+}
+
+function renderEventDashboard(d){
+  edCurrentData=d;
+  const evt=d.event||{};
+  const its=d.items||[];
+  edEventId=evt.eventId||'';
+  edEventName=evt.eventName||'';
+  const status=deriveEventStatus(evt,its);
+
+  document.getElementById('ed-title').textContent=evt.eventName||'Event';
+  document.getElementById('ed-breadcrumb').textContent=evt.eventName||'';
+  document.getElementById('ed-meta').textContent=
+    (evt.pic?'PIC: '+evt.pic:'')+(evt.pic&&evt.date?' · ':'')+
+    (evt.date?evt.date:'');
+  document.getElementById('ed-status-badge').innerHTML=
+    `<span class="badge b-${status.toLowerCase()}">${status}</span>`;
+
+  const tb=document.getElementById('ed-items');
+  if(!its.length){
+    tb.innerHTML='<tr class="erow"><td colspan="4">No items assigned yet.</td></tr>';
+  }else{
+    tb.innerHTML=its.map(item=>{
+      const st=(item.status||'Reserved').toLowerCase();
+      const canRemove=st==='reserved'&&status!=='Closed';
+      const safeTag=(item.assetTag||'').replace(/'/g,"\\'");
+      return `<tr>
+        <td title="${item.itemName||item.assetName}">${item.itemName||item.assetName}</td>
+        <td style="font-family:var(--mono);font-size:11px;color:var(--accent);">${item.assetTag}</td>
+        <td><span class="badge b-${st}">${item.status||'Reserved'}</span></td>
+        <td style="text-align:right;">
+          ${canRemove?`<button class="alink d" onclick="removeItemFromDashboard('${safeTag}')">Remove</button>`:''}
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const allReturned=its.length>0&&its.every(i=>(i.status||'Reserved').toLowerCase()==='returned');
+  const closeBtn=document.getElementById('ed-close-evt-btn');
+  if(status==='Closed'){
+    closeBtn.disabled=true;closeBtn.textContent='Event Closed';
+  }else if(allReturned){
+    closeBtn.disabled=false;closeBtn.textContent='Close Event';
+  }else{
+    closeBtn.disabled=true;closeBtn.textContent='Close Event';
+    closeBtn.title='Return all equipment first';
+  }
+}
+
+// Autocomplete for dashboard add-item input
+function edAC(inp){
+  const val=inp.value.toLowerCase().trim();
+  const list=document.getElementById('ed-ac-list');
+  if(!val){list.classList.remove('on');return;}
+  const names=[...new Set(items.map(i=>i.itemName).filter(Boolean))];
+  const matches=names.filter(n=>n.toLowerCase().includes(val)).slice(0,8);
+  if(!matches.length){list.classList.remove('on');return;}
+  list.innerHTML=matches.map(n=>`<div class="ac-item" onmousedown="selectEdAC('${n.replace(/'/g,"\\'")}')"> ${n}</div>`).join('');
+  list.classList.add('on');
+}
+function selectEdAC(name){
+  document.getElementById('ed-add-name').value=name;
+  closeEdAC();
+  document.getElementById('ed-add-qty').focus();
+}
+function closeEdAC(){
+  const list=document.getElementById('ed-ac-list');
+  if(list) list.classList.remove('on');
+}
+
+async function addItemToDashboard(){
+  const name=document.getElementById('ed-add-name').value.trim();
+  const qty=Math.max(1,parseInt(document.getElementById('ed-add-qty').value)||1);
+  const msg=document.getElementById('ed-add-msg');
+  const btn=document.getElementById('ed-add-btn');
+  if(!name){msg.textContent='Enter an Asset Name.';return;}
+  btn.disabled=true; btn.textContent='Checking…'; msg.textContent='';
+  try{
+    const d=await api('checkInventoryAvailability',{assetName:name,qty});
+    if(!(d.assigned||[]).length){msg.textContent=`⚠ No "${name}" available in inventory.`;return;}
+    if((d.available||0)<qty){
+      msg.textContent=`⚠ Only ${d.available} of ${qty} available. Adding ${d.assigned.length}.`;
+    }else{msg.textContent='';}
+    // Optimistically show new items immediately — don't wait for the save round-trip
+    const snapshot=edCurrentData;
+    const optimistic={...snapshot,items:[
+      ...(snapshot?.items||[]),
+      ...d.assigned.map(tag=>({assetTag:tag,itemName:name,assetName:name,status:'Reserved'}))
+    ]};
+    renderEventDashboard(optimistic);
+    document.getElementById('ed-add-name').value='';
+    document.getElementById('ed-add-qty').value='1';
+    // Save + background sync (non-blocking)
+    api('addEventItems',{
+      eventId:edEventId,
+      items:d.assigned.map(tag=>({assetTag:tag,assetName:name})),
+      eventName:edEventName
+    }).then(()=>{
+      toast(`Added ${d.assigned.length} × "${name}" to event.`,'ok');
+      return api('getEventData',{slug:edSlug});
+    }).then(updated=>{
+      renderEventDashboard(updated);
+      loadAll();
+    }).catch(err=>{
+      toast('Save failed: '+err.message,'er');
+      renderEventDashboard(snapshot); // revert optimistic update
+    });
+  }catch(e){
+    msg.textContent='Error: '+e.message;
+  }finally{
+    btn.disabled=false; btn.textContent='Add Items';
+  }
+}
+
+async function removeItemFromDashboard(assetTag){
+  if(!confirm('Remove this item from the event? It will be marked Available again.')) return;
+  const snapshot=edCurrentData;
+  // Optimistically remove from table immediately
+  const optimistic={...snapshot,items:(snapshot?.items||[]).filter(i=>i.assetTag!==assetTag)};
+  renderEventDashboard(optimistic);
+  try{
+    await api('removeEventItem',{eventId:edEventId,assetTag});
+    toast('Item removed.','ok');
+    api('getEventData',{slug:edSlug}).then(updated=>{renderEventDashboard(updated);loadAll();}).catch(()=>{});
+  }catch(e){
+    toast('Error: '+e.message,'er');
+    renderEventDashboard(snapshot); // revert
+  }
+}
+
+function shareDashboardEvent(){ shareEvent(edSlug); }
+
+async function closeDashboardEvent(){
+  if(!confirm('Close this event? All equipment will be marked Available in inventory.')) return;
+  const btn=document.getElementById('ed-close-evt-btn');
+  btn.disabled=true; btn.textContent='Closing…';
+  try{
+    await api('closeEvent',{eventId:edEventId});
+    toast('Event closed.','ok');
+    const optimistic={...edCurrentData,event:{...(edCurrentData?.event||{}),status:'Closed'}};
+    renderEventDashboard(optimistic);
+    api('getEventData',{slug:edSlug}).then(updated=>{renderEventDashboard(updated);loadAll();}).catch(()=>{});
+  }catch(e){
+    toast('Error: '+e.message,'er');
+    btn.disabled=false; btn.textContent='Close Event';
+  }
+}
+
+// ─── [js:mother-page] Public Tracking Page ──────────────────────
+function deriveEventStatus(evt,items){
+  if((evt||{}).status==='Closed') return 'Closed';
+  if(!items||!items.length) return 'Planning';
+  const s=items.map(i=>(i.status||'Reserved').toLowerCase());
+  const allReturned=s.every(x=>x==='returned');
+  const hasActive=s.some(x=>x==='loaded'||x==='returned');
+  if(allReturned) return 'Closing';
+  if(hasActive) return 'Deployed';
+  return 'Planning';
+}
+
+async function initMotherPage(slug){
+  try{
+    const d=await api('getEventData',{slug});
+    mpEventData=d;
+    renderMotherPage(d);
+  }catch(e){
+    document.getElementById('mp-title').textContent='Event Not Found';
+    document.getElementById('mp-meta').textContent='Could not load event: '+e.message;
+  }
+}
+
+function renderMotherPage(d){
+  const evt=d.event||{};
+  const items=d.items||[];
+  const status=deriveEventStatus(evt,items);
+  document.getElementById('mp-title').textContent=evt.eventName||'Event';
+  document.getElementById('mp-meta').textContent=
+    (evt.pic?'PIC: '+evt.pic:'')+(evt.pic&&evt.date?' · ':'')+
+    (evt.date?'Date: '+evt.date:'');
+  document.getElementById('mp-status-wrap').innerHTML=
+    `<span class="badge b-${status.toLowerCase()}" style="margin-bottom:.5rem;display:inline-block;">${status}</span>`;
+
+  const container=document.getElementById('mp-items');
+  if(!items.length){
+    container.innerHTML='<div style="text-align:center;padding:3rem;color:var(--text3);">No items assigned to this event.</div>';
+  }else{
+    container.innerHTML=items.map(item=>{
+      const st=(item.status||'Reserved').toLowerCase();
+      const safeTag=(item.assetTag||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      const isClosed=status==='Closed';
+      return `<div class="mp-item ${st}" id="mpi-${(item.assetTag||'').replace(/[^a-z0-9]/gi,'_')}">
+        <div class="mp-item-info">
+          <div class="mp-item-name">${item.itemName||item.assetName||item.assetTag}</div>
+          <div class="mp-item-sub"><span style="color:var(--accent);">${item.assetTag||''}</span>${item.serial?' · S/N: '+item.serial:''}</div>
+        </div>
+        <select class="mp-status-sel" data-prev="${item.status||'Reserved'}"
+          ${isClosed?'disabled':''}
+          onchange="updateItemStatus('${evt.eventId}','${safeTag}',this)">
+          <option value="Reserved" ${st==='reserved'?'selected':''}>Reserved</option>
+          <option value="Loaded"   ${st==='loaded'  ?'selected':''}>Loaded</option>
+          <option value="Returned" ${st==='returned'?'selected':''}>Returned</option>
+        </select>
+      </div>`;
+    }).join('');
+  }
+
+  const allReturned=items.length>0&&items.every(i=>(i.status||'Reserved').toLowerCase()==='returned');
+  const closeBtn=document.getElementById('mp-close-btn');
+  if(status==='Closed'){
+    closeBtn.disabled=true;closeBtn.textContent='Event is Closed';
+  }else if(allReturned){
+    closeBtn.disabled=false;closeBtn.textContent='Close Event';
+  }else{
+    closeBtn.disabled=true;closeBtn.textContent='Close Event — Return All Equipment First';
+  }
+}
+
+async function updateItemStatus(eventId,assetTag,sel){
+  const newStatus=sel.value;
+  const prev=sel.dataset.prev||'Reserved';
+  if(newStatus===prev) return;
+  sel.disabled=true;
+  // show spinner beside the select
+  let spin=document.createElement('span');
+  spin.className='mp-spin';
+  sel.parentNode.appendChild(spin);
+  try{
+    await api('updateEventItemStatus',{eventId,assetTag,newStatus});
+    const slug=new URLSearchParams(window.location.search).get('event');
+    const d=await api('getEventData',{slug});
+    mpEventData=d;renderMotherPage(d);
+  }catch(e){
+    toast('Error: '+e.message,'er');
+    sel.value=prev; // revert
+    sel.disabled=false;
+    spin.remove();
+  }
+}
+
+async function closeEventAction(){
+  if(!mpEventData) return;
+  if(!confirm('Close this event? All equipment will be marked as Available in inventory.')) return;
+  const slug=new URLSearchParams(window.location.search).get('event');
+  try{
+    await api('closeEvent',{eventId:mpEventData.event.eventId});
+    toast('Event closed.','ok');
+    const d=await api('getEventData',{slug});
+    mpEventData=d;renderMotherPage(d);
+  }catch(e){toast('Error: '+e.message,'er');}
+}
+
+// ─── [js:init] Initialization ──────────────────────────────────
 window.addEventListener('DOMContentLoaded',()=>{
+  const urlParams=new URLSearchParams(window.location.search);
+  const eventSlug=urlParams.get('event');
+  if(eventSlug){
+    const apiParam=urlParams.get('api');
+    const sidParam=urlParams.get('sid');
+    const apiUrl=sidParam
+      ?'https://script.google.com/macros/s/'+sidParam+'/exec'
+      :(apiParam?decodeURIComponent(apiParam):(localStorage.getItem('et_url')||''));
+    document.getElementById('setup').style.display='none';
+    document.getElementById('app').style.display='none';
+    document.getElementById('mother-page').classList.add('on');
+    if(!apiUrl){
+      document.getElementById('mp-title').textContent='Setup Required';
+      document.getElementById('mp-meta').textContent='No API URL found. Ask the event organizer for the correct link, or open EquipTrack, connect your sheet, then use the Share Link button on the event.';
+      return;
+    }
+    URL=apiUrl;
+    initMotherPage(eventSlug);
+    return;
+  }
   const saved=localStorage.getItem('et_url');
   if(saved){URL=saved;launch();}
 });
