@@ -1,38 +1,48 @@
 // ============================================================
-//  EquipTrack — Google Apps Script Backend (v10 - Events)
+//  EquipTrack — Google Apps Script Backend (v11)
 //
-//  WHAT'S NEW in v10:
-//  - Events sheet: registry of all events/projects
-//  - Event_Items sheet: junction table linking events to equipment
-//  - New actions: checkInventoryAvailability, createEvent,
-//    getEventData, updateEventItemStatus, closeEvent,
-//    addEventItems, removeEventItem
-//  - getAll now returns events list with status
+//  SHEET STRUCTURE
+//  - "Inventory 2026"  → source of truth for what items exist
+//                        READ ONLY — script never touches this
+//  - "Equipment"       → deployment tracking (managed by script)
+//  - "ActivityLog"     → auto-generated log of all changes
+//  - "Events"          → event registry (auto-managed)
+//  - "Event_Items"     → equipment-per-event (auto-managed)
 //
-//  SHEET STRUCTURE:
-//  - "Master"       → add/edit raw equipment data freely
-//  - "Equipment"    → managed by script (don't edit manually)
-//  - "ActivityLog"  → auto-generated log of all changes
-//  - "Events"       → event registry (auto-managed)
-//  - "Event_Items"  → equipment-per-event (auto-managed)
+//  SYNC BEHAVIOUR
+//  - When a new MHP-xxx row appears in Inventory 2026,
+//    Equipment gets a matching row with status "Available"
+//  - Inventory 2026 status (WORKING/LOSS/DAMAGE/SOLD) is
+//    completely separate — never read or written by this script
+//  - Equipment status (Available/Deployed/Maintenance/Retired)
+//    is owned entirely by EquipTrack
 //
-//  SETUP STEPS:
-//  1. Paste this code into Extensions → Apps Script → Save
-//  2. Run setupMasterSheet() once manually (click ▶ Run button)
+//  SETUP
+//  1. Paste into Extensions → Apps Script → Save
+//  2. Run setupSheets() once manually
 //  3. Deploy → New Deployment → Web App
 //     Execute as: Me | Who has access: Anyone → Deploy → Authorize
-//  4. Set up the trigger:
-//     Clock icon (Triggers) → Add Trigger
-//     Function: onSheetEdit | Event: From spreadsheet | On edit → Save
-//  5. Copy the Web App URL into EquipTrack setup screen.
+//  4. Triggers → Add Trigger → onSheetEdit → On edit → Save
+//  5. Paste the Web App URL into EquipTrack setup screen
 //
 // ============================================================
 
-var SHEET_MASTER    = 'Master';
+var SHEET_SOURCE    = 'INVENTORY 2026';   // read-only source
 var SHEET_EQ        = 'Equipment';
 var SHEET_LOG       = 'ActivityLog';
 var SHEET_EVENTS    = 'Events';
 var SHEET_EVT_ITEMS = 'Event_Items';
+
+// ── Inventory 2026 column indices (0-based) ───────────────────
+var INV_NEW_TAG   = 0;   // NEW TAG      (MHP-xxx)
+var INV_OLD_TAG   = 1;   // OLD Asset Tag
+var INV_NAME      = 2;   // Asset Name
+var INV_SERIAL    = 3;   // Serial
+var INV_MODEL     = 4;   // Model
+var INV_CATEGORY  = 7;   // Category
+var INV_NOTES     = 21;  // NOTES
+var INV_BU        = 22;  // BUSINESS UNIT
+var INV_LOCATION  = 23;  // Location
 
 // ── Bootstrap ─────────────────────────────────────────────────
 
@@ -49,14 +59,6 @@ function getOrCreate(name, headers) {
     sheet.setFrozenRows(1);
   }
   return sheet;
-}
-
-function masterSheet() {
-  return getOrCreate(SHEET_MASTER, [
-    'Asset Tag', 'Category', 'Item Name', 'Description',
-    'Serial', 'Status', 'Assigned To/Event', 'Location', 'Notes',
-    'New Tag', 'Synced At'
-  ]);
 }
 
 function eqSheet() {
@@ -86,59 +88,27 @@ function evtItemsSheet() {
 }
 
 // ── First-time setup ──────────────────────────────────────────
-// Run once manually from the Apps Script editor.
 
-function setupMasterSheet() {
-  masterSheet();
+function setupSheets() {
+  var ss  = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName(SHEET_SOURCE)) {
+    SpreadsheetApp.getUi().alert('Sheet "Inventory 2026" not found. Rename the tab to exactly "Inventory 2026" and try again.');
+    return;
+  }
   eqSheet();
   logSheet();
   eventsSheet();
   evtItemsSheet();
+  SpreadsheetApp.getUi().alert('Sheets created.\n\nNow run initialSync() to pull items from Inventory 2026.');
+}
 
-  var ss  = SpreadsheetApp.getActiveSpreadsheet();
-  var msh = ss.getSheetByName(SHEET_MASTER);
-
-  msh.getRange('J1:K1')
-     .setBackground('#2d4a2d')
-     .setFontColor('#90ee90')
-     .setFontWeight('bold');
-
-  msh.getRange('A1').setNote(
-    'Fill in columns A–I for each equipment item.\n' +
-    'Columns J (New Tag) and K (Synced At) are filled automatically.\n' +
-    'Do NOT edit the Equipment, ActivityLog, Events, or Event_Items sheets directly.'
-  );
-
-  try {
-    var eqProt  = ss.getSheetByName(SHEET_EQ).protect();
-    var logProt = ss.getSheetByName(SHEET_LOG).protect();
-    eqProt.setDescription('Managed by EquipTrack script');
-    logProt.setDescription('Managed by EquipTrack script');
-    eqProt.setWarningOnly(true);
-    logProt.setWarningOnly(true);
-  } catch(e) {}
-
-  SpreadsheetApp.getUi().alert(
-    'EquipTrack setup complete!\n\n' +
-    '✓ Master sheet ready — add your equipment here\n' +
-    '✓ Events & Event_Items sheets created\n' +
-    '✓ Equipment & Log sheets protected\n\n' +
-    'Next: Set up the onEdit trigger\n' +
-    'Triggers icon → Add Trigger → onSheetEdit → On edit'
-  );
+// Run this once after setupSheets() to pull all existing Inventory 2026 rows into Equipment.
+function initialSync() {
+  var count = syncInventoryToEquipment();
+  SpreadsheetApp.getUi().alert('Done! ' + count + ' items added to Equipment.\n\nNext: Triggers → Add Trigger → onSheetEdit → On edit');
 }
 
 // ── Helpers ───────────────────────────────────────────────────
-
-function genTag(sheet) {
-  var data = sheet.getDataRange().getValues();
-  if (data.length <= 1) return 'NT-001';
-  var nums = data.slice(1).map(function(r) {
-    var m = String(r[0]).match(/NT-(\d+)/);
-    return m ? parseInt(m[1], 10) : 0;
-  });
-  return 'NT-' + String(Math.max.apply(null, nums) + 1).padStart(3, '0');
-}
 
 function ts() {
   return Utilities.formatDate(
@@ -146,10 +116,10 @@ function ts() {
   );
 }
 
-function addLog(newTag, itemName, action, details) {
+function addLog(tag, itemName, action, details) {
   var s = logSheet();
   s.insertRowAfter(1);
-  s.getRange(2, 1, 1, 5).setValues([[ts(), newTag, itemName, action, details]]);
+  s.getRange(2, 1, 1, 5).setValues([[ts(), tag, itemName, action, details]]);
 }
 
 function ok(data) {
@@ -160,100 +130,122 @@ function ok(data) {
 
 function fail(msg) { return ok({ error: msg }); }
 
-function buildExistingSerials(sheetData) {
-  var ex = {};
-  sheetData.slice(1).forEach(function(r) {
-    if (!String(r[0]).match(/^NT-\d+/)) return;
-    var s = String(r[5] || '').toLowerCase().trim();
-    if (s) ex[s] = true;
-  });
-  return ex;
-}
-
-function colIdx(ref) {
-  if (ref === null || ref === undefined || ref === '') return -1;
-  var s = String(ref).toUpperCase().trim();
-  if (/^\d+$/.test(s)) return parseInt(s, 10) - 1;
-  var n = 0;
-  for (var i = 0; i < s.length; i++) n = n * 26 + (s.charCodeAt(i) - 64);
-  return n - 1;
-}
-
 // ── onEdit Trigger ────────────────────────────────────────────
+// Fires when any cell in the spreadsheet is edited.
+// Only acts on Inventory 2026 edits — checks for new MHP rows.
 
-function onSheetEdit(e) {
-  try {
-    var sheet = e.range.getSheet();
-    if (sheet.getName() !== SHEET_MASTER) return;
-    var editedRow = e.range.getRow();
-    if (editedRow <= 1) return;
-    syncMasterToEquipment();
-  } catch(err) {
-    console.error('onSheetEdit error: ' + err.message);
-  }
+// Run this once from the Apps Script editor to install the trigger.
+// It will ask for authorization on first run — approve it.
+function createTrigger() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ScriptApp.getProjectTriggers().forEach(function(t) {
+    var fn = t.getHandlerFunction();
+    if (fn === 'onInventoryEdit' || fn === 'onInventoryChange') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onInventoryEdit').forSpreadsheet(ss).onEdit().create();
+  ScriptApp.newTrigger('onInventoryChange').forSpreadsheet(ss).onChange().create();
+  SpreadsheetApp.getUi().alert('Triggers installed. Inventory 2026 will now sync to Equipment on edits and row deletions.');
 }
 
-// ── Master → Equipment sync ───────────────────────────────────
+function onInventoryEdit(e) {
+  if (!e || !e.range) return;
+  if (e.range.getSheet().getName() !== SHEET_SOURCE) return;
+  if (e.range.getRow() <= 1) return;
+  syncInventoryToEquipment();
+}
 
-function syncMasterToEquipment() {
-  var ss     = SpreadsheetApp.getActiveSpreadsheet();
-  var master = ss.getSheetByName(SHEET_MASTER);
-  var eq     = eqSheet();
-  if (!master) return;
+// Fires on structural changes (row insert/delete). onChange has no sheet info
+// so we always run a full sync — adds new rows and removes deleted ones.
+function onInventoryChange(e) {
+  if (!e) return;
+  var type = e.changeType || '';
+  if (type !== 'REMOVE_ROW' && type !== 'INSERT_ROW') return;
+  syncInventoryToEquipment();
+  syncRemovals();
+}
 
-  var masterData = master.getDataRange().getValues();
-  var eqData     = eq.getDataRange().getValues();
-  var exSerials  = buildExistingSerials(eqData);
-  var STATUSES   = ['Available', 'Deployed', 'Maintenance', 'Retired'];
-  var now        = ts();
-  var toAppend   = [];
-  var taggedRows = [];
+// ── Inventory 2026 → Equipment sync ──────────────────────────
+// Adds any MHP-xxx rows in Inventory 2026 that don't exist yet
+// in Equipment. Never modifies Inventory 2026.
 
-  for (var i = 1; i < masterData.length; i++) {
-    var r        = masterData[i];
-    var itemName = String(r[2] || '').trim();
-    var newTag   = String(r[9] || '').trim();
-    if (!itemName || newTag.match(/^NT-\d+/)) continue;
+function syncInventoryToEquipment() {
+  var ss  = SpreadsheetApp.getActiveSpreadsheet();
+  var inv = ss.getSheetByName(SHEET_SOURCE);
+  var eq  = eqSheet();
+  if (!inv) return 0;
 
-    var assetTag    = String(r[0] || '').trim();
-    var category    = String(r[1] || '').trim();
-    var description = String(r[3] || '').trim();
-    var serial      = String(r[4] || '').trim();
-    var rawStatus   = String(r[5] || '').trim();
-    var assigned    = String(r[6] || '').trim();
-    var location    = String(r[7] || '').trim();
-    var notes       = String(r[8] || '').trim();
+  var invData = inv.getDataRange().getValues();
+  var eqData  = eq.getDataRange().getValues();
+  var now = ts();
 
-    if (serial && exSerials[serial.toLowerCase()]) continue;
+  // Build set of tags already in Equipment
+  var existing = {};
+  for (var e = 1; e < eqData.length; e++) {
+    existing[String(eqData[e][0]).trim()] = true;
+  }
 
-    var status = STATUSES.filter(function(s) {
-      return s.toLowerCase() === rawStatus.toLowerCase();
-    })[0] || 'Available';
+  var toAppend = [];
+  var toLog    = [];
 
-    var tag = genTag(eq);
+  for (var i = 1; i < invData.length; i++) {
+    var r   = invData[i];
+    var tag      = String(r[INV_NEW_TAG] || '').trim();
+    var itemName = String(r[INV_NAME]   || '').trim();
+    if (!tag || !itemName) continue;  // skip empty or partial rows
+    if (existing[tag]) continue;
+    var oldTag   = String(r[INV_OLD_TAG]  || '').trim();
+    var serial   = String(r[INV_SERIAL]   || '').trim();
+    var model    = String(r[INV_MODEL]    || '').trim();
+    var category = String(r[INV_CATEGORY] || '').trim();
+    var notes    = String(r[INV_NOTES]    || '').trim();
+    var location = String(r[INV_LOCATION] || '').trim();
+    var bu       = String(r[INV_BU]       || '').trim();
 
     toAppend.push([
-      tag, assetTag, category, itemName,
-      description, serial, status,
-      assigned, location, notes, now, now
+      tag, oldTag, category, itemName,
+      model, serial, 'Available',
+      bu, location, notes, now, now
     ]);
-    taggedRows.push({ row: i + 1, tag: tag });
-    addLog(tag, itemName, 'Auto-synced',
-      'Added from Master sheet. Category: ' + (category || '—') + ', Status: ' + status);
-    if (serial) exSerials[serial.toLowerCase()] = true;
+    toLog.push([now, tag, itemName, 'Auto-synced', 'Added from Inventory 2026']);
+    existing[tag] = true;
   }
 
   if (toAppend.length > 0) {
-    var lastRow = eq.getLastRow();
-    eq.getRange(lastRow + 1, 1, toAppend.length, 12).setValues(toAppend);
+    // Batch write Equipment rows — one API call
+    eq.getRange(eq.getLastRow() + 1, 1, toAppend.length, 12).setValues(toAppend);
+    // Batch write log entries — one API call instead of N insertRowAfter calls
+    var log = logSheet();
+    log.insertRowsBefore(2, toLog.length);
+    log.getRange(2, 1, toLog.length, 5).setValues(toLog);
   }
 
-  taggedRows.forEach(function(tr) {
-    master.getRange(tr.row, 10, 1, 2).setValues([[tr.tag, now]]);
-    master.getRange(tr.row, 1, 1, master.getLastColumn()).setBackground('#1a2e1a');
-  });
-
   return toAppend.length;
+}
+
+// Removes Equipment rows whose MHP tag no longer exists in INVENTORY 2026.
+function syncRemovals() {
+  var ss  = SpreadsheetApp.getActiveSpreadsheet();
+  var inv = ss.getSheetByName(SHEET_SOURCE);
+  var eq  = ss.getSheetByName(SHEET_EQ);
+  if (!inv || !eq || eq.getLastRow() <= 1) return 0;
+
+  var invData = inv.getDataRange().getValues();
+  var invTags = {};
+  for (var i = 1; i < invData.length; i++) {
+    var t = String(invData[i][INV_NEW_TAG] || '').trim();
+    if (t) invTags[t] = true;
+  }
+
+  var eqData  = eq.getDataRange().getValues();
+  var removed = 0;
+  for (var r = eqData.length - 1; r >= 1; r--) {
+    var eqTag = String(eqData[r][0] || '').trim();
+    if (eqTag && !invTags[eqTag]) {
+      eq.deleteRow(r + 1);
+      removed++;
+    }
+  }
+  return removed;
 }
 
 // ── Web App Router ────────────────────────────────────────────
@@ -269,14 +261,10 @@ function doGet(e) {
 
     if (action === 'ping')                       return ok({ pong: true, time: ts() });
     if (action === 'getAll')                     return handleGetAll();
-    if (action === 'addItem')                    return handleAdd(body);
     if (action === 'updateItem')                 return handleUpdate(body);
     if (action === 'deleteItem')                 return handleDelete(body);
     if (action === 'updateStatus')               return handleStatus(body);
     if (action === 'addLog')                     return handleLog(body);
-    if (action === 'getTabs')                    return handleGetTabs(body);
-    if (action === 'previewImport')              return handlePreview(body);
-    if (action === 'confirmImport')              return handleConfirm(body);
     if (action === 'syncNow')                    return handleSyncNow();
     if (action === 'checkInventoryAvailability') return handleCheckAvailability(body);
     if (action === 'createEvent')                return handleCreateEvent(body);
@@ -297,17 +285,17 @@ function doPost(e) { return doGet(e); }
 // ── syncNow ───────────────────────────────────────────────────
 
 function handleSyncNow() {
-  var count = syncMasterToEquipment();
+  var count = syncInventoryToEquipment();
   return ok({ success: true, synced: count || 0 });
 }
 
 // ── getAll ────────────────────────────────────────────────────
-// Equipment columns (0-based): 0=NewTag 1=AssetTag 2=Category 3=ItemName
+// Equipment cols (0-based): 0=NewTag 1=AssetTag 2=Category 3=ItemName
 // 4=Description 5=Serial 6=Status 7=Assigned 8=Location 9=Notes 10=CreatedAt 11=UpdatedAt
 
 function handleGetAll() {
   var items = eqSheet().getDataRange().getValues().slice(1)
-    .filter(function(r) { return String(r[0]).match(/^NT-/); })
+    .filter(function(r) { return String(r[0]).trim() !== ''; })
     .map(function(r) {
       return {
         newTag:      String(r[0]  || ''),
@@ -337,7 +325,6 @@ function handleGetAll() {
       };
     });
 
-  // Events columns: 0=EventID 1=EventName 2=PIC 3=Date 4=Slug 5=Status 6=Created
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
   var evSheet = ss.getSheetByName(SHEET_EVENTS);
   var events  = [];
@@ -360,34 +347,6 @@ function handleGetAll() {
   return ok({ equipment: items, log: logs, events: events });
 }
 
-// ── addItem ───────────────────────────────────────────────────
-
-function handleAdd(b) {
-  var eq  = eqSheet();
-  var tag = genTag(eq);
-  var now = ts();
-
-  eq.appendRow([
-    tag, b.assetTag||'', b.category||'', b.itemName||'',
-    b.description||'', b.serial||'', b.status||'Available',
-    b.assigned||'', b.location||'', b.notes||'', now, now
-  ]);
-
-  var master = masterSheet();
-  var mRow   = [
-    b.assetTag||'', b.category||'', b.itemName||'', b.description||'',
-    b.serial||'', b.status||'Available', b.assigned||'', b.location||'',
-    b.notes||'', tag, now
-  ];
-  master.appendRow(mRow);
-  master.getRange(master.getLastRow(), 1, 1, master.getLastColumn())
-        .setBackground('#1a2e1a');
-
-  addLog(tag, b.itemName, 'Added',
-    'Category: ' + (b.category||'—') + ', Status: ' + (b.status||'Available'));
-  return ok({ success: true, newTag: tag });
-}
-
 // ── updateItem ────────────────────────────────────────────────
 
 function handleUpdate(b) {
@@ -406,39 +365,12 @@ function handleUpdate(b) {
         b.notes       !== undefined ? b.notes       : d[i][9],
         ts()
       ]]);
-      syncUpdateToMaster(b.newTag, b);
       addLog(b.newTag, b.itemName||d[i][3], 'Edited',
         'Status: '+(b.status||d[i][6])+', Location: '+(b.location||d[i][8]||'—'));
       return ok({ success: true });
     }
   }
   return fail('Not found: ' + b.newTag);
-}
-
-function syncUpdateToMaster(newTag, b) {
-  try {
-    var ss     = SpreadsheetApp.getActiveSpreadsheet();
-    var master = ss.getSheetByName(SHEET_MASTER);
-    if (!master) return;
-    var data = master.getDataRange().getValues();
-    for (var i = 1; i < data.length; i++) {
-      if (String(data[i][9]).trim() === newTag) {
-        master.getRange(i+1, 1, 1, 9).setValues([[
-          b.assetTag    !== undefined ? b.assetTag    : data[i][0],
-          b.category    !== undefined ? b.category    : data[i][1],
-          b.itemName    !== undefined ? b.itemName    : data[i][2],
-          b.description !== undefined ? b.description : data[i][3],
-          b.serial      !== undefined ? b.serial      : data[i][4],
-          b.status      !== undefined ? b.status      : data[i][5],
-          b.assigned    !== undefined ? b.assigned    : data[i][6],
-          b.location    !== undefined ? b.location    : data[i][7],
-          b.notes       !== undefined ? b.notes       : data[i][8]
-        ]]);
-        master.getRange(i+1, 11).setValue(ts());
-        break;
-      }
-    }
-  } catch(e) {}
 }
 
 // ── deleteItem ────────────────────────────────────────────────
@@ -449,21 +381,7 @@ function handleDelete(b) {
     if (d[i][0] === b.newTag) {
       var name = d[i][3];
       s.deleteRow(i + 1);
-      try {
-        var ss     = SpreadsheetApp.getActiveSpreadsheet();
-        var master = ss.getSheetByName(SHEET_MASTER);
-        if (master) {
-          var md = master.getDataRange().getValues();
-          for (var j = 1; j < md.length; j++) {
-            if (String(md[j][9]).trim() === b.newTag) {
-              master.getRange(j+1, 1, 1, master.getLastColumn())
-                    .setBackground('#2e1a1a');
-              break;
-            }
-          }
-        }
-      } catch(e) {}
-      addLog(b.newTag, name, 'Deleted', 'Removed from inventory');
+      addLog(b.newTag, name, 'Deleted', 'Removed from Equipment');
       return ok({ success: true });
     }
   }
@@ -486,7 +404,6 @@ function handleStatus(b) {
           : d[i][9],
         d[i][10], ts()
       ]]);
-      syncUpdateToMaster(b.newTag, b);
       addLog(b.newTag, d[i][3], 'Status Update',
         old+' → '+b.status+'. Location: '+(b.location||d[i][8]||'—')+
         (b.notes ? '. '+b.notes : ''));
@@ -503,162 +420,7 @@ function handleLog(b) {
   return ok({ success: true });
 }
 
-// ── getTabs ───────────────────────────────────────────────────
-
-function handleGetTabs(b) {
-  var sheetId = b.sheetId || '';
-  if (!sheetId) return fail('No Sheet ID provided.');
-  var src;
-  try { src = SpreadsheetApp.openById(sheetId); }
-  catch(e) { return fail('Cannot open that Google Sheet. Set sharing to "Anyone with the link can view".'); }
-  var tabs = src.getSheets().map(function(sheet) {
-    var data    = sheet.getDataRange().getValues();
-    var preview = data.slice(0, 3).map(function(row) {
-      return row.map(function(cell) { return String(cell); });
-    });
-    return {
-      name:    sheet.getName(),
-      rows:    Math.max(0, sheet.getLastRow()-1),
-      cols:    sheet.getLastColumn(),
-      preview: preview
-    };
-  });
-  return ok({ tabs: tabs });
-}
-
-// ── previewImport ─────────────────────────────────────────────
-
-function handlePreview(b) {
-  var sheetId   = b.sheetId   || '';
-  var tabName   = b.tabName   || '';
-  var colMap    = b.colMap    || {};
-  var hasHeader = b.hasHeader !== false;
-
-  if (!sheetId)         return fail('No Sheet ID provided.');
-  if (!colMap.itemName) return fail('Item Name column mapping is required.');
-
-  var src;
-  try { src = SpreadsheetApp.openById(sheetId); }
-  catch(e) { return fail('Cannot open that Google Sheet.'); }
-
-  var tab = null;
-  if (tabName) {
-    tab = src.getSheetByName(tabName);
-    if (!tab) {
-      var all = src.getSheets();
-      for (var s = 0; s < all.length; s++) {
-        if (all[s].getName().toLowerCase() === tabName.toLowerCase()) { tab = all[s]; break; }
-      }
-    }
-    if (!tab) {
-      var names = src.getSheets().map(function(sh){ return '"'+sh.getName()+'"'; }).join(', ');
-      return fail('Tab "'+tabName+'" not found. Available: '+names);
-    }
-  } else {
-    tab = src.getSheets()[0];
-  }
-
-  var sourceRows = tab.getDataRange().getValues();
-  var startRow   = hasHeader ? 1 : 0;
-  var idx = {
-    assetTag:    colIdx(colMap.assetTag),
-    category:    colIdx(colMap.category),
-    itemName:    colIdx(colMap.itemName),
-    description: colIdx(colMap.description),
-    serial:      colIdx(colMap.serial),
-    status:      colIdx(colMap.status),
-    assigned:    colIdx(colMap.assigned),
-    location:    colIdx(colMap.location),
-    notes:       colIdx(colMap.notes)
-  };
-
-  var exSerials = buildExistingSerials(eqSheet().getDataRange().getValues());
-  var STATUSES  = ['Available','Deployed','Maintenance','Retired'];
-  var toImport  = [], toSkip = [], totalSource = 0;
-
-  for (var i = startRow; i < sourceRows.length; i++) {
-    var row  = sourceRows[i];
-    var name = idx.itemName >= 0 ? String(row[idx.itemName]||'').trim() : '';
-    if (!name) continue;
-    totalSource++;
-    var serial = idx.serial >= 0 ? String(row[idx.serial]||'').trim() : '';
-    var rec = {
-      assetTag:    idx.assetTag    >= 0 ? String(row[idx.assetTag]   ||'').trim() : '',
-      category:    idx.category    >= 0 ? String(row[idx.category]   ||'').trim() : '',
-      itemName:    name,
-      description: idx.description >= 0 ? String(row[idx.description]||'').trim() : '',
-      serial:      serial,
-      assigned:    idx.assigned    >= 0 ? String(row[idx.assigned]   ||'').trim() : '',
-      location:    idx.location    >= 0 ? String(row[idx.location]   ||'').trim() : '',
-      notes:       idx.notes       >= 0 ? String(row[idx.notes]      ||'').trim() : '',
-      sourceRow:   i + 1
-    };
-    var rawSt = idx.status >= 0 ? String(row[idx.status]||'').trim() : '';
-    rec.status = STATUSES.filter(function(st){
-      return st.toLowerCase() === rawSt.toLowerCase();
-    })[0] || 'Available';
-    if (serial && exSerials[serial.toLowerCase()]) {
-      rec.skipReason = 'Serial "'+serial+'" already exists';
-      toSkip.push(rec);
-    } else {
-      toImport.push(rec);
-      if (serial) exSerials[serial.toLowerCase()] = true;
-    }
-  }
-  return ok({ toImport: toImport, toSkip: toSkip, totalSource: totalSource, tabUsed: tab.getName() });
-}
-
-// ── confirmImport ─────────────────────────────────────────────
-
-function handleConfirm(b) {
-  var rows = b.rows || [];
-  if (!rows.length) return ok({ success: true, imported: 0, skipped: 0 });
-
-  var eq        = eqSheet();
-  var master    = masterSheet();
-  var exSerials = buildExistingSerials(eq.getDataRange().getValues());
-  var imported  = 0, skipped = 0;
-  var now       = ts();
-  var eqRows    = [], masterRows = [];
-
-  rows.forEach(function(item) {
-    var name   = String(item.itemName||'').trim();
-    var serial = String(item.serial  ||'').trim();
-    if (!name) { skipped++; return; }
-    if (serial && exSerials[serial.toLowerCase()]) { skipped++; return; }
-
-    var tag = genTag(eq);
-    eqRows.push([
-      tag, item.assetTag||'', item.category||'', name,
-      item.description||'', serial, item.status||'Available',
-      item.assigned||'', item.location||'', item.notes||'', now, now
-    ]);
-    masterRows.push([
-      item.assetTag||'', item.category||'', name, item.description||'',
-      serial, item.status||'Available', item.assigned||'', item.location||'',
-      item.notes||'', tag, now
-    ]);
-    addLog(tag, name, 'Imported',
-      'Bulk import. Category: '+(item.category||'—')+', Status: '+(item.status||'Available'));
-    if (serial) exSerials[serial.toLowerCase()] = true;
-    imported++;
-  });
-
-  if (eqRows.length > 0) {
-    eq.getRange(eq.getLastRow()+1, 1, eqRows.length, 12).setValues(eqRows);
-    var mLast = master.getLastRow();
-    master.getRange(mLast+1, 1, masterRows.length, 11).setValues(masterRows);
-    master.getRange(mLast+1, 1, masterRows.length, master.getLastColumn())
-          .setBackground('#1a2e1a');
-  }
-
-  return ok({ success: true, imported: imported, skipped: skipped });
-}
-
 // ── checkInventoryAvailability ────────────────────────────────
-// Finds available items by exact Item Name match (case-insensitive).
-// Excludes any item already reserved in an active (non-Returned) event.
-// Returns: { available: N, assigned: [NT-xxx, ...], allAvailable: [...] }
 
 function handleCheckAvailability(b) {
   var ss  = SpreadsheetApp.getActiveSpreadsheet();
@@ -666,8 +428,7 @@ function handleCheckAvailability(b) {
   var evi = ss.getSheetByName(SHEET_EVT_ITEMS);
   if (!eq) return fail('Equipment sheet not found.');
 
-  // Build set of Asset Tags already in active event items
-  // Event_Items cols: 0=EventID 1=AssetTag 2=AssetName 3=Status
+  // Build set of tags already reserved in an active event
   var reserved = {};
   if (evi && evi.getLastRow() > 1) {
     var eiData = evi.getDataRange().getValues();
@@ -678,8 +439,6 @@ function handleCheckAvailability(b) {
     }
   }
 
-  // Find Equipment rows matching the asset name and Available status
-  // Equipment cols: 0=NewTag 1=AssetTag 2=Category 3=ItemName 4=Desc 5=Serial 6=Status
   var eqData     = eq.getDataRange().getValues();
   var searchName = (b.assetName || '').toLowerCase().trim();
   var available  = [];
@@ -687,9 +446,9 @@ function handleCheckAvailability(b) {
   for (var r = 1; r < eqData.length; r++) {
     var itemName = String(eqData[r][3] || '').toLowerCase().trim();
     var status   = String(eqData[r][6] || '').trim();
-    var assetTag = String(eqData[r][1] || '').trim();
-    if (itemName === searchName && status === 'Available' && !reserved[assetTag]) {
-      available.push(assetTag);
+    var tag      = String(eqData[r][0] || '').trim(); // MHP-xxx is col 0 (New Tag)
+    if (itemName === searchName && status === 'Available' && !reserved[tag]) {
+      available.push(tag);
     }
   }
 
@@ -702,10 +461,6 @@ function handleCheckAvailability(b) {
 }
 
 // ── createEvent ───────────────────────────────────────────────
-// Creates the event, populates Event_Items, marks Equipment as Deployed.
-// body.event  = { eventName, pic, date, slug }
-// body.items  = [{ assetTag: 'MHP-xxx', assetName: 'Tripod' }, ...]
-//   Note: "assetTag" in the items array contains Asset Tag values (MHP-xxx).
 
 function handleCreateEvent(b) {
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
@@ -718,60 +473,50 @@ function handleCreateEvent(b) {
   if (!evt.eventName) return fail('Event Name is required.');
   if (!evt.slug)      return fail('Slug is required.');
 
-  // Enforce slug uniqueness
   if (evSheet.getLastRow() > 1) {
     var existing = evSheet.getDataRange().getValues();
     for (var i = 1; i < existing.length; i++) {
       if (String(existing[i][4]) === evt.slug) {
-        return fail('Slug "' + evt.slug + '" is already in use. Try a different Event Name.');
+        return fail('Slug "' + evt.slug + '" is already in use.');
       }
     }
   }
 
   var eventId = 'EVT-' + Date.now();
   var now     = ts();
-  // Events cols: EventID | EventName | PIC | Date | Slug | Status | Created
   evSheet.appendRow([eventId, evt.eventName, evt.pic||'', evt.date||'', evt.slug, 'Planning', now]);
 
-  // Add items to Event_Items and update Equipment
   var eqData = eq ? eq.getDataRange().getValues() : [];
   items.forEach(function(item) {
-    var assetTag  = String(item.assetTag  || ''); // frontend sends MHP-xxx as assetTag
+    var tag       = String(item.assetTag  || '');
     var assetName = String(item.assetName || '');
+    eiSheet.appendRow([eventId, tag, assetName, 'Reserved']);
 
-    // Event_Items cols: EventID | AssetTag | AssetName | Status
-    eiSheet.appendRow([eventId, assetTag, assetName, 'Reserved']);
-
-    // Mark Equipment as Deployed, assign to event
     for (var r = 1; r < eqData.length; r++) {
-      if (String(eqData[r][1]).trim() === assetTag) {
-        eq.getRange(r+1, 7).setValue('Deployed');       // col G = Status
-        eq.getRange(r+1, 8).setValue(evt.eventName);    // col H = Assigned To/Event
-        eq.getRange(r+1, 12).setValue(now);             // col L = UpdatedAt
-        syncUpdateToMaster(String(eqData[r][0]), { status: 'Deployed', assigned: evt.eventName });
+      if (String(eqData[r][0]).trim() === tag) {   // match on New Tag (col 0)
+        eq.getRange(r+1, 7).setValue('Deployed');
+        eq.getRange(r+1, 8).setValue(evt.eventName);
+        eq.getRange(r+1, 12).setValue(now);
         break;
       }
     }
-    addLog(assetTag, assetName, 'Reserved', 'Reserved for event: ' + evt.eventName);
+    addLog(tag, assetName, 'Reserved', 'Reserved for event: ' + evt.eventName);
   });
 
   return ok({ success: true, eventId: eventId });
 }
 
 // ── getEventData ──────────────────────────────────────────────
-// Returns event details + enriched items list for the Mother Page.
-// body.slug = event slug string
 
 function handleGetEventData(b) {
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
   var evSheet = ss.getSheetByName(SHEET_EVENTS);
   var eiSheet = ss.getSheetByName(SHEET_EVT_ITEMS);
   var eq      = ss.getSheetByName(SHEET_EQ);
-  if (!evSheet) return fail('Events sheet not found. Run setupMasterSheet() first.');
+  if (!evSheet) return fail('Events sheet not found. Run setupSheets() first.');
 
-  var slug    = String(b.slug || '').trim();
-  var evData  = evSheet.getDataRange().getValues();
-  // Events cols: 0=EventID 1=EventName 2=PIC 3=Date 4=Slug 5=Status 6=Created
+  var slug     = String(b.slug || '').trim();
+  var evData   = evSheet.getDataRange().getValues();
   var eventRow = null, eventId = '';
   for (var i = 1; i < evData.length; i++) {
     if (String(evData[i][4]) === slug) {
@@ -792,33 +537,30 @@ function handleGetEventData(b) {
     created:   String(eventRow[6] || '')
   };
 
-  // Build Equipment lookup map: assetTag (MHP-xxx) → { itemName, serial }
+  // Build Equipment lookup by New Tag (col 0 = MHP-xxx)
   var eqMap = {};
   if (eq && eq.getLastRow() > 1) {
     var eqData = eq.getDataRange().getValues();
-    // cols: 0=NewTag 1=AssetTag 3=ItemName 5=Serial
     for (var r = 1; r < eqData.length; r++) {
-      var at = String(eqData[r][1]);
-      eqMap[at] = {
+      var t = String(eqData[r][0]);
+      eqMap[t] = {
         itemName: String(eqData[r][3] || ''),
         serial:   String(eqData[r][5] || '')
       };
     }
   }
 
-  // Collect event items and enrich with Equipment data
   var items = [];
   if (eiSheet && eiSheet.getLastRow() > 1) {
     var eiData = eiSheet.getDataRange().getValues();
-    // Event_Items cols: 0=EventID 1=AssetTag 2=AssetName 3=Status
     for (var j = 1; j < eiData.length; j++) {
       if (String(eiData[j][0]) !== eventId) continue;
-      var assetTag  = String(eiData[j][1]);
+      var tag       = String(eiData[j][1]);
       var assetName = String(eiData[j][2]);
       var itemSt    = String(eiData[j][3] || 'Reserved');
-      var eqInfo    = eqMap[assetTag] || {};
+      var eqInfo    = eqMap[tag] || {};
       items.push({
-        assetTag:  assetTag,
+        assetTag:  tag,
         assetName: assetName,
         itemName:  eqInfo.itemName || assetName,
         serial:    eqInfo.serial   || '',
@@ -831,9 +573,6 @@ function handleGetEventData(b) {
 }
 
 // ── updateEventItemStatus ─────────────────────────────────────
-// Toggles one item's status (Reserved → Loaded → Returned).
-// Also re-derives and updates the event's overall status.
-// body = { eventId, assetTag (MHP-xxx), newStatus }
 
 function handleUpdateEventItemStatus(b) {
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
@@ -842,25 +581,22 @@ function handleUpdateEventItemStatus(b) {
   if (!eiSheet || !evSheet) return fail('Events sheets not found.');
 
   var eventId   = String(b.eventId   || '');
-  var assetTag  = String(b.assetTag  || ''); // Asset Tag (MHP-xxx)
+  var tag       = String(b.assetTag  || '');
   var newStatus = String(b.newStatus || '');
 
-  // Update the item row
   var eiData  = eiSheet.getDataRange().getValues();
-  // Event_Items cols: 0=EventID 1=AssetTag 2=AssetName 3=Status
   var updated = false;
   for (var i = 1; i < eiData.length; i++) {
-    if (String(eiData[i][0]) === eventId && String(eiData[i][1]) === assetTag) {
-      eiSheet.getRange(i+1, 4).setValue(newStatus); // col D = Status
+    if (String(eiData[i][0]) === eventId && String(eiData[i][1]) === tag) {
+      eiSheet.getRange(i+1, 4).setValue(newStatus);
       eiData[i][3] = newStatus;
-      addLog(assetTag, eiData[i][2], 'Event Item ' + newStatus, 'Event: ' + eventId);
+      addLog(tag, eiData[i][2], 'Event Item ' + newStatus, 'Event: ' + eventId);
       updated = true;
       break;
     }
   }
   if (!updated) return fail('Event item not found.');
 
-  // Derive new event status from all items
   var allItems = eiData.slice(1).filter(function(r) { return String(r[0]) === eventId; });
   var statuses = allItems.map(function(r) { return (r[3] || 'Reserved').toLowerCase(); });
   var evStatus = 'Planning';
@@ -870,7 +606,6 @@ function handleUpdateEventItemStatus(b) {
     evStatus = 'Deployed';
   }
 
-  // Update Events sheet status (col 6 = Status, 1-indexed)
   var evData = evSheet.getDataRange().getValues();
   for (var j = 1; j < evData.length; j++) {
     if (String(evData[j][0]) === eventId) {
@@ -883,8 +618,6 @@ function handleUpdateEventItemStatus(b) {
 }
 
 // ── addEventItems ─────────────────────────────────────────────
-// Adds items to an existing event from the dashboard.
-// body = { eventId, items: [{assetTag: 'MHP-xxx', assetName}], eventName }
 
 function handleAddEventItems(b) {
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
@@ -901,28 +634,25 @@ function handleAddEventItems(b) {
   var now    = ts();
 
   newItems.forEach(function(item) {
-    var assetTag  = String(item.assetTag  || '');
+    var tag       = String(item.assetTag  || '');
     var assetName = String(item.assetName || '');
-    eiSheet.appendRow([eventId, assetTag, assetName, 'Reserved']);
+    eiSheet.appendRow([eventId, tag, assetName, 'Reserved']);
 
     for (var r = 1; r < eqData.length; r++) {
-      if (String(eqData[r][1]).trim() === assetTag) {
+      if (String(eqData[r][0]).trim() === tag) {
         eq.getRange(r+1, 7).setValue('Deployed');
         eq.getRange(r+1, 8).setValue(eventName);
         eq.getRange(r+1, 12).setValue(now);
-        syncUpdateToMaster(String(eqData[r][0]), { status: 'Deployed', assigned: eventName });
         break;
       }
     }
-    addLog(assetTag, assetName, 'Reserved', 'Added to event: ' + eventName);
+    addLog(tag, assetName, 'Reserved', 'Added to event: ' + eventName);
   });
 
   return ok({ success: true, added: newItems.length });
 }
 
 // ── removeEventItem ───────────────────────────────────────────
-// Removes a Reserved item from an event and restores it to Available.
-// body = { eventId, assetTag }
 
 function handleRemoveEventItem(b) {
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
@@ -930,14 +660,13 @@ function handleRemoveEventItem(b) {
   var eq      = ss.getSheetByName(SHEET_EQ);
   if (!eiSheet) return fail('Event_Items sheet not found.');
 
-  var eventId  = String(b.eventId  || '');
-  var assetTag = String(b.assetTag || '');
+  var eventId = String(b.eventId  || '');
+  var tag     = String(b.assetTag || '');
 
-  var eiData = eiSheet.getDataRange().getValues();
-  // Event_Items cols: 0=EventID 1=AssetTag 2=AssetName 3=Status
+  var eiData  = eiSheet.getDataRange().getValues();
   var removed = false;
   for (var i = eiData.length - 1; i >= 1; i--) {
-    if (String(eiData[i][0]) === eventId && String(eiData[i][1]) === assetTag) {
+    if (String(eiData[i][0]) === eventId && String(eiData[i][1]) === tag) {
       var itemStatus = String(eiData[i][3] || 'Reserved');
       if (itemStatus !== 'Reserved') {
         return fail('Only Reserved items can be removed. This item is ' + itemStatus + '.');
@@ -945,21 +674,19 @@ function handleRemoveEventItem(b) {
       var assetName = String(eiData[i][2]);
       eiSheet.deleteRow(i + 1);
 
-      // Restore Equipment to Available
       if (eq) {
         var eqData = eq.getDataRange().getValues();
         var now    = ts();
         for (var r = 1; r < eqData.length; r++) {
-          if (String(eqData[r][1]).trim() === assetTag) {
+          if (String(eqData[r][0]).trim() === tag) {
             eq.getRange(r+1, 7).setValue('Available');
             eq.getRange(r+1, 8).setValue('');
             eq.getRange(r+1, 12).setValue(now);
-            syncUpdateToMaster(String(eqData[r][0]), { status: 'Available', assigned: '' });
             break;
           }
         }
       }
-      addLog(assetTag, assetName, 'Removed from Event', 'Removed from event: ' + eventId);
+      addLog(tag, assetName, 'Removed from Event', 'Removed from event: ' + eventId);
       removed = true;
       break;
     }
@@ -970,8 +697,6 @@ function handleRemoveEventItem(b) {
 }
 
 // ── closeEvent ────────────────────────────────────────────────
-// Marks event as Closed, all items as Returned, restores Equipment to Available.
-// body = { eventId }
 
 function handleCloseEvent(b) {
   var ss      = SpreadsheetApp.getActiveSpreadsheet();
@@ -982,21 +707,18 @@ function handleCloseEvent(b) {
 
   var eventId = String(b.eventId || '');
 
-  // Mark event as Closed in Events sheet
   var evData    = evSheet.getDataRange().getValues();
   var eventName = '';
   for (var i = 1; i < evData.length; i++) {
     if (String(evData[i][0]) === eventId) {
-      evSheet.getRange(i+1, 6).setValue('Closed'); // col F = Status
+      evSheet.getRange(i+1, 6).setValue('Closed');
       eventName = String(evData[i][1]);
       break;
     }
   }
 
-  // Set all Event_Items to Returned and collect Asset Tags
   var tagsToFree = [];
   var eiData = eiSheet.getDataRange().getValues();
-  // Event_Items cols: 0=EventID 1=AssetTag 2=AssetName 3=Status
   for (var j = 1; j < eiData.length; j++) {
     if (String(eiData[j][0]) === eventId) {
       eiSheet.getRange(j+1, 4).setValue('Returned');
@@ -1004,18 +726,15 @@ function handleCloseEvent(b) {
     }
   }
 
-  // Restore Equipment to Available and clear assignment
   if (eq && tagsToFree.length > 0) {
     var eqData = eq.getDataRange().getValues();
     var now    = ts();
-    // Equipment cols: 0=NewTag 1=AssetTag 3=ItemName 6(G)=Status 7(H)=Assigned 11(L)=UpdatedAt
     for (var r = 1; r < eqData.length; r++) {
-      if (tagsToFree.indexOf(String(eqData[r][1])) >= 0) {
-        eq.getRange(r+1, 7).setValue('Available'); // Status
-        eq.getRange(r+1, 8).setValue('');          // Assigned To/Event
-        eq.getRange(r+1, 12).setValue(now);        // UpdatedAt
-        syncUpdateToMaster(String(eqData[r][0]), { status: 'Available', assigned: '' });
-        addLog(String(eqData[r][1]), String(eqData[r][3]), 'Returned',
+      if (tagsToFree.indexOf(String(eqData[r][0])) >= 0) {
+        eq.getRange(r+1, 7).setValue('Available');
+        eq.getRange(r+1, 8).setValue('');
+        eq.getRange(r+1, 12).setValue(now);
+        addLog(String(eqData[r][0]), String(eqData[r][3]), 'Returned',
           'Event closed: ' + eventName);
       }
     }
